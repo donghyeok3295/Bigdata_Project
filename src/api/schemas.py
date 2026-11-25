@@ -1,0 +1,179 @@
+from pydantic import BaseModel, ConfigDict
+
+
+class RiskRequest(BaseModel):
+    """POST /risk 요청(명세 5.1). null이면 재생 시각의 값을 쓴다."""
+
+    center_id: str
+    sgg: str
+    timestamp: str | None = None
+    dist_km: float | None = None
+    center_dspt_60: float | None = None
+    open_dspt_at_t: float | None = None
+    sgg_calls_60: float | None = None
+    sgg_dspt_60: float | None = None
+    city_calls_60: float | None = None
+    rain_3h_mm: float | None = None
+    cong_idx: float | None = None
+
+
+class Factor(BaseModel):
+    """요인 하나. /risk는 direction, /compare는 contribution_pp를 채운다."""
+
+    feature: str
+    value: float | str | None = None
+    direction: str | None = None
+    contribution_pp: float | None = None
+
+
+class InputsUsed(BaseModel):
+    """실제로 계산에 쓴 입력."""
+
+    rain_3h_mm: float
+    cong_idx: float
+    source: str
+    activity_source: str | None = None
+
+
+class RiskResponse(BaseModel):
+    """POST /risk 응답. timestamp는 서버 재생 시각(추가 필드)."""
+
+    p_ontime: float | None
+    risk_level: str
+    top_factors: list[Factor]
+    inputs_used: InputsUsed
+    model: str
+    disclaimer: str
+    timestamp: str | None = None
+    warnings: list[str] = []
+
+
+class CompareRequest(BaseModel):
+    """POST /compare 요청(명세 5.2)."""
+
+    lat: float | None = None
+    lon: float | None = None
+    address: str | None = None
+    timestamp: str | None = None
+    center_activity: dict[str, float] | None = None
+    center_open_dspt: dict[str, float] | None = None
+    mode: str = "slider"
+
+
+class Location(BaseModel):
+    """신고 지점."""
+
+    lat: float
+    lon: float
+    sgg: str
+    address: str | None = None
+    hdong: str | None = None
+    bdong: str | None = None
+
+
+class Jurisdiction(BaseModel):
+    """관할 센터 판정(화면 표시용, D-011)."""
+
+    center_ids: list[str]
+    status: str
+    matched_dong: str | None = None
+    split_by_lot: bool = False
+
+
+class Live(BaseModel):
+    """재생 시각의 교통·강수 입력."""
+
+    model_config = ConfigDict(extra="allow")
+    rain_3h_mm: float | None
+    cong_idx: float
+    source: str
+    speed_hour: str
+    mode: str | None = None
+    activity_source: str | None = None
+
+
+class Candidate(BaseModel):
+    """후보 센터 한 곳."""
+
+    rank: int | None
+    center_id: str
+    center_sgg: str
+    lat: float
+    lon: float
+    p_ontime: float | None
+    risk_level: str
+    dist_km: int | None
+    is_jurisdiction: bool
+    out_of_range: bool
+    out_of_jur: int | None
+    center_dspt_60: float | None = None
+    open_dspt_at_t: float | None = None
+    activity_source: str | None = None
+    route_eta_min: float | None = None
+    route_eta_spread: float | None = None
+    top_factors: list[Factor]
+    route: dict | None = None
+
+
+class CompareResponse(BaseModel):
+    """POST /compare 응답. timestamp는 서버 재생 시각(추가 필드)."""
+
+    location: Location
+    jurisdiction: Jurisdiction
+    live: Live
+    candidates: list[Candidate]
+    nearest_center_id: str
+    model: str
+    model_features: list[str] = []
+    warnings: list[str]
+    disclaimer: str
+    timestamp: str | None = None
+
+
+class CenterOut(BaseModel):
+    """GET /centers 항목."""
+
+    center_id: str
+    sgg: str
+    lat: float
+    lon: float
+
+
+class GeocodeItem(BaseModel):
+    """GET /geocode 항목."""
+
+    label: str
+    lat: float
+    lon: float
+    precise: bool
+
+
+class Health(BaseModel):
+    """GET /health 응답(명세 5.4). warnings·model_features는 추가 필드."""
+
+    status: str
+    model: str | None
+    calibrator_loaded: bool
+    road_graph_loaded: bool
+    live_traffic: str
+    live_weather: str
+    mode: str = "replay"
+    last_traffic_at: str | None
+    model_features: list[str] = []
+    warnings: list[str] = []
+
+
+class StreamStatus(BaseModel):
+    """GET /stream/status 응답(명세 5.4)."""
+
+    mode: str
+    throughput_eps: float
+    throughput_history: list[float]
+    latency_p95_s: float | None
+    backlog_batches: int
+    batch_stream_mismatch: int | None
+    replayer: str
+    streaming: str
+    gu_calls_60: dict[str, int | None]
+    gu_cong_idx: dict[str, float]
+    updated_at: str

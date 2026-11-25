@@ -1,4 +1,5 @@
 activity_window_min: 60
+activity_dspt_max_lag_min: 180
 cong_night_fill: 1.0
 
 base_features:

@@ -1,0 +1,62 @@
+# replay | live. 환경변수 EMS_MODE가 있으면 그 값이 우선한다(D-022)
+mode: replay
+
+model:
+  run_dir: models/lr_g5/dplus/20261124_181530  # D-025 서비스 모델
+  label: LR-G5/dplus
+  baseline_splits_dir: data/splits_v2/train2019-2022_calib1-12
+
+replay:
+  window: ["2024-03-01", "2024-12-31"]
+  default_ts: "2024-06-12T18:30:00+09:00"
+  timezone: Asia/Seoul
+  clock_file: work/replay/clock.json
+  events: work/events/events_2019_2024.parquet  # 배치와 같은 파일(configs/data.yaml features_v2.events). 2024 이하 가드는 ActivitySource가 유지
+
+guard:
+  max_year: 2024
+
+candidates:
+  n_nearest: 5
+
+# 제안값(팀 확인 전): p_ontime >= cuts[0] 양호, >= cuts[1] 주의, 그 미만 위험
+risk_level:
+  cuts: [0.7, 0.5]
+  names: ["양호", "주의", "위험"]
+
+turnout_min: 2.0
+dist_approx_factor: 1.3
+top_factors_k: 5
+
+cache:
+  geocode_size: 512
+
+paths:
+  speed_hist: data/ref/speed_hist.parquet
+  speed_norm: data/ref/speed_norm.parquet
+  center_to_sgg: work/ref/center_to_sgg.parquet
+  center_jurisdiction: work/ref/center_jurisdiction.csv
+  center_coords: data/ref/center_coords.csv
+  weather: work/weather/asos108_hourly.parquet
+  holidays: configs/holidays_kr.yaml
+  activity_typical: data/ref/activity_typical.parquet  # live 모드 활동량 기본값(python -m src.api.activity_source)
+  gu_geojson_js: 기업튜터링/mockup/seoul_gu.js
+  centers_mockup_js: 기업튜터링/mockup/mock/centers.js
+
+cors_origins: ["http://localhost:8000", "http://127.0.0.1:8000", "http://localhost:8080"]
+static_dir: 기업튜터링/mockup
+
+stream:
+  status_file: work/stream/status.json
+  expected_mode: replay
+
+geocode:
+  kakao_key_env: KAKAO_REST_API_KEY
+  timeout_s: 3.0
+  retries: 1
+  fallback: nominatim
+  nominatim_url: https://nominatim.openstreetmap.org
+  user_agent: ems-risk-research/0.1
+  kakao_url: https://dapi.kakao.com
+
+disclaimer: 연구용 위험 비교이며 실제 출동 지령에 사용하지 않습니다.

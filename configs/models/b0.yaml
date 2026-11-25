@@ -1,0 +1,6 @@
+name: b0
+kind: lr
+dist_modes: [plus]
+features:
+  numeric: [dist_km]
+  categorical: []

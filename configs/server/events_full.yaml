@@ -1,0 +1,18 @@
+# 서버: 2019~2024 활동량 이벤트 내보내기 (src/stream/export_events.py를 그대로 쓴다)
+export_events:
+  source_path: /clean/ems_seoul_all
+  out_path: file:///home/insuham/bigdata/team-work/donghyeok/events_2019_2024
+  start: "2019-01-01"
+  end: "2024-12-31"
+  end_exclusive: "2025-01-01"
+  test_year: 2025
+  session_timezone: Asia/Seoul
+  cbk_max_hours: 12   # 복귀 시각 복원 허용 최대 시간(명세 3.5)
+  source_cols:
+    call_id: rlf_rptp_no
+    call_ts: dclr
+    dspt_ts: dspt
+    cbk_ymd: cbk_ymd
+    cbk_tm: cbk_tm
+    sgg: sgg_nm
+    center_id: center_id

@@ -1,0 +1,22 @@
+service_model: {model: lr_g5, dist: plus}  # 시스템 서비스 모델(D-025 1번, D-024 8번 대체). 시험 결과를 보고 고르지 않는다
+order: [g0, r, g1, g2a, g2b, g3, g4, g5]
+compare:
+  - [r, g0]
+  - [g1, r]
+  - [g2a, g1]
+  - [g2b, g2a]
+  - [g3, g1]
+  - [g4, g2b]
+  - [g5, g4]
+supplementary:
+  - [g4, g3]
+  - [g4, g0]
+families:
+  lgb: {g0: g0, r: r, g1: g1, g2a: g2a, g2b: g2b, g3: g3, g4: g4, g5: g5}
+  lr: {g0: lr, r: lr_r, g1: lr_g1, g2a: lr_g2a, g2b: lr_g2b, g3: lr_g3, g4: lr_g4, g5: lr_g5}
+bootstrap: {n_boot: 1000, seed: 42, blocks: [day, week], week_days: 7}
+delta_file: delta.csv
+stage_runs_file: stage_runs_{variant}_{set_id}.json
+# 중간발표 G0 D+ run(models/g0/dplus/20261026_235735, v1 분할)의 valid log loss. v2에서 G0 재학습 결과와 비교한다.
+repro: {model: g0, dist: plus, valid_log_loss: 0.568917, n_trials: 20, tol: 1.0e-4}
+interpret_min_auc: 0.005

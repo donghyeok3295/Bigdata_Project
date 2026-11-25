@@ -2,7 +2,7 @@
 raw/
 work/
 data/
-models/
+/models/
 *.csv
 *.xlsx
 *.parquet
@@ -25,3 +25,7 @@ desktop.ini
 
 # 강의 자료 (교수님 배포 PDF·개인 공부용)
 lecture/
+
+# 도로망 다운로드 캐시, 결과 백업
+cache/
+results/*.bak_*

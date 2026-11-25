@@ -1,0 +1,5 @@
+name: lr
+kind: lr
+dist_modes: [plus, minus]
+features_from: base_features
+as_categorical: [hour, dow, month]

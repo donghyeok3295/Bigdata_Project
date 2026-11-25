@@ -1,0 +1,4 @@
+name: g0
+kind: lgb
+dist_modes: [plus, minus]
+features_from: base_features

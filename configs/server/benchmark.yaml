@@ -1,0 +1,23 @@
+# 서버: src/benchmark/pandas_vs_spark.py 설정. 두 엔진이 같은 로컬 파일 입력을 읽는다.
+# 활동량은 두 엔진 모두 누락일 마스크 없이 원래 건수만 비교한다(D-020 6번).
+benchmark:
+  repeats: 3
+  test_year: 2025   # 입력에 이 연도 이후 신고가 있으면 거부(규칙 3)
+  cores: 4
+  mem_gb: 12
+  spark_conf: "local[4], driver-memory 12g"
+  results_csv: /home/insuham/bigdata/team-work/donghyeok/benchmark/benchmark.csv
+  out_dir: /home/insuham/bigdata/team-work/donghyeok/benchmark/outputs
+  window_min: 60
+  dspt_max_lag_min: 180
+  activity:
+    events_path: /home/insuham/bigdata/team-work/donghyeok/events_2019_2024   # export_events 결과
+    queries_path: /home/insuham/bigdata/team-work/donghyeok/base_v1           # export_base 결과(call_id, dclr_str, sgg, center_id)
+    spark_script: /home/insuham/bigdata/team-work/donghyeok/activity_spark.py
+  speed_hist:
+    # /clean/speed를 로컬로 받은 긴 표 parquet. 열 이름은 서버 스키마(Q11)에 맞춰 고친다.
+    input_path: /home/insuham/bigdata/team-work/donghyeok/speed_long
+    columns: {sgg: sgg, date: date, hour: hour, speed_kmh: speed_kmh}
+  notes:
+    activity: "같은 입력(이벤트 parquet, base_v1) 읽기·계산·저장 포함"
+    speed_hist: "같은 입력 parquet 읽기·집계·저장 포함. pandas는 배치 누적"
