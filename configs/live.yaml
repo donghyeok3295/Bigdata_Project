@@ -1,0 +1,39 @@
+# 실시간 모드(D-022) 설정. 키 값은 넣지 않는다(.env의 환경변수 이름만).
+keys:
+  seoul_openapi_env: SEOUL_OPENAPI_KEY
+  data_go_kr_env: DATA_GO_KR_KEY
+
+weather:
+  # 공공데이터포털 "기상청_단기예보 조회서비스" 초단기실황
+  endpoint: https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getUltraSrtNcst
+  category: RN1
+  # ASOS 108 서울 관측소(37.5714N, 126.9658E, 종로구)가 속한 기상청 동네예보 격자
+  # TODO 키 확보 후 격자 변환표/응답의 nx, ny로 재확인
+  nx: 60
+  ny: 127
+  timeout_s: 5.0
+  retries: 1
+  cache_ttl_s: 600
+  # 문자열 구간값 대체 규칙(mm): "1mm 미만"은 0.5, "30.0~50.0mm"는 중간값, "50.0mm 이상"은 하한
+  below_one_mm: 0.5
+  data_config: configs/data.yaml  # 3시간 블록 규칙(publish_delay_min, winter_interval_h)은 학습과 같은 설정
+
+traffic:
+  # 서울 열린데이터광장 "서울시 실시간 도로 소통 정보"
+  base_url: http://openapi.seoul.go.kr:8088
+  service: TrafficInfo           # TODO 키 확보 후 서비스명 확인
+  response_type: json
+  page_size: 1000
+  max_pages: 20
+  fields:                        # TODO 키 확보 후 응답 필드명 확인
+    link_id: link_id
+    speed: prcs_spd
+    obs_ts: null                 # 응답에 관측 시각이 없으면 null: 수집 시각을 쓴다(TODO 확인)
+  ok_codes: ["INFO-000"]
+  timeout_s: 10.0
+  retries: 1
+  cache_ttl_s: 300
+  collect_interval_s: 300  # 백그라운드 수집 주기(live 모드)
+  buffer_hours: 2
+  buffer_path: work/live/link_speed_buffer.parquet
+  link_gu_source: work/speed/speed_2024.parquet

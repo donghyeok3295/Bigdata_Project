@@ -4,6 +4,7 @@ import numpy as np
 import pandas as pd
 
 from src.models.features import (
+    BASE_COLUMNS,
     add_out_of_jur,
     add_time_features,
     build_base_table,
@@ -103,6 +104,8 @@ def test_build_base_table(tmp_path):
     assert out["out_of_jur"].isna().tolist() == [False, False, True]
     assert out["is_holiday"].tolist() == [1, 0, 0]
     assert out["year"].tolist() == [2024, 2024, 2024]
+    assert out["dclr_ts"].tolist() == raw["dclr_str"].tolist()
+    assert list(out.columns) == BASE_COLUMNS
 
 
 def test_filter_safety_center_counts_by_year():

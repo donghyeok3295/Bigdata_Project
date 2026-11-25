@@ -1,0 +1,38 @@
+# 2주차(도로망·경로) 값 자리. 1주차 코드는 읽지 않는다.
+contraflow_penalty: 1.5
+contraflow_penalty_grid: [1.0, 1.25, 1.5, 2.0, 3.0]
+unfit_road_types: []  # 사용하지 않음: 제외 도로는 road.excluded_highways
+route_candidates_k: 30
+route_band_km: 0.5
+
+# 등급별 기본 주행 속도(km/h). 근거 없는 제안값이며 팀 확인 전이다(D-021).
+# 실제 속도는 이 값 × 엣지가 속한 구의 cong_idx(현재/평소). 링크 단위 속도는 향후 과제.
+default_speed_kmh:
+  motorway: 70
+  motorway_link: 45
+  trunk: 50
+  trunk_link: 35
+  primary: 40
+  primary_link: 30
+  secondary: 35
+  secondary_link: 28
+  tertiary: 30
+  tertiary_link: 25
+  unclassified: 25
+  residential: 20
+  living_street: 10
+  other: 20
+
+road:
+  overpass_url: https://lz4.overpass-api.de/api  # 공용 서버가 느리거나 끊길 때가 있어 미러 사용·재시도
+  overpass_timeout_s: 900
+  graph_dir: data/ref/road
+  graphml_dir: data/ref/road/graphml_gu  # 구별 graphml(서울 전체는 메모리 부족)
+  # 구급차 경로에 쓰지 않는 도로 등급(제안값). 서비스 도로·골목 안 도로 등
+  excluded_highways: [service, track, busway, living_street]
+  max_snap_m: 1500        # 좌표에서 가장 가까운 도로 노드까지 허용 거리(m). 넘으면 도로망 사용 불가로 본다
+  access_speed_kmh: 15    # 센터·신고 지점에서 도로까지 진입 구간의 속도
+  cong_clip: [0.3, 1.5]   # 구 cong_idx를 속도 계산에 쓰기 전 제한 범위
+  cache:
+    time_weights: 8       # 시간 bin별 엣지 시간 배열
+    trees: 64             # 단일 출발 최단경로 결과 개수

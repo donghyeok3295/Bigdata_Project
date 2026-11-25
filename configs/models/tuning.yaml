@@ -1,0 +1,33 @@
+n_trials: 20
+seed: 42
+early_stopping_rounds: 100
+n_estimators: 5000
+
+lgb_space:
+  num_leaves: {type: int, low: 15, high: 255}
+  learning_rate: {type: log_float, low: 0.02, high: 0.2}
+  min_child_samples: {type: int, low: 20, high: 500}
+  feature_fraction: {type: float, low: 0.6, high: 1.0}
+  bagging_fraction: {type: float, low: 0.6, high: 1.0}
+  lambda_l2: {type: log_float, low: 0.001, high: 10.0}
+  cat_smooth: {type: float, low: 1.0, high: 50.0}
+lgb_fixed:
+  bagging_freq: 1
+
+lr_c_grid: {low: 1.0e-5, high: 10.0, n: 8}
+
+calibration:
+  top_frac: 0.2
+  crossfit_folds: 2
+  block_days: 7
+  reliability_bins: 10
+  fit_from: "2024-02-01"  # D-025: 서비스·시험 보정기(calibrator.pkl)는 calib 2024-02~12로 맞춘다(D-015 4번). crossfit 비교에는 쓰지 않는다
+  clip_eps: 0.001   # D-023: 보정 출력을 [eps, 1-eps]로 자른다. 학습 탐색 공간이 아니라 search_signature에 들어가지 않는다
+
+dist_agnostic_models: [simple, b0]
+
+results_files:
+  midterm: {metrics: midterm_metrics.csv, calibration: calibration_midterm.csv}
+  final: {metrics: final_metrics.csv, calibration: calibration_final.csv}
+  smoke: {metrics: smoke_metrics.csv, calibration: calibration_smoke.csv}
+  sens2122: {metrics: sens2122_metrics.csv, calibration: calibration_sens2122.csv}  # 민감도: 학습 2021-22 (D-015)

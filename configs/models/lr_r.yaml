@@ -1,0 +1,6 @@
+name: lr_r
+kind: lr
+dist_modes: [plus, minus]
+features_from: base_features
+as_categorical: [hour, dow, month]
+extra_numeric: [rain_3h_mm]

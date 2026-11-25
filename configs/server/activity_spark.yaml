@@ -1,0 +1,26 @@
+# 서버: src/pipeline/activity_spark.py 설정 (configs/data.yaml의 activity_spark와 같은 값)
+# 누락일 마스크는 서버에서 적용하지 않는다(D-020 6번). 로컬 configs/data.yaml activity.gap_days가 기준이다.
+activity_spark:
+  source_path: /clean/ems_seoul_all
+  cohort_path: /clean/ems_cohort
+  out_path: file:///home/insuham/bigdata/team-work/donghyeok/activity_spark
+  results_dir: /home/insuham/bigdata/team-work/donghyeok/activity_results
+  start: "2019-01-01"
+  boundary_check_start: "2018-12-31 20:00:00"
+  end_exclusive: "2025-01-01"
+  test_year: 2025
+  # --counts-only --final: 2025 건수만 낸다(동결 후, --confirm-freeze 필수)
+  final_start: "2025-01-01"
+  final_end_exclusive: "2026-01-01"
+  session_timezone: Asia/Seoul
+  window_min: 60
+  dspt_max_lag_min: 180
+  cbk_max_hours: 12   # 복귀 시각 복원 허용 최대 시간(명세 3.5)
+  source_cols:
+    call_id: rlf_rptp_no
+    call_ts: dclr
+    dspt_ts: dspt
+    cbk_ymd: cbk_ymd
+    cbk_tm: cbk_tm
+    sgg: sgg_nm
+    center_id: center_id

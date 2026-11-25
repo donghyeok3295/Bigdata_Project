@@ -52,3 +52,93 @@ export:
     late_srv: late
     unit_type_srv: unit_type
     distance_invalid: distance_invalid
+
+export_events:
+  source_path: /clean/ems_seoul_all
+  out_path: file:///home/insuham/bigdata/team-work/donghyeok/replay_events
+  start: "2024-03-01"
+  end: "2024-12-31"
+  end_exclusive: "2025-01-01"
+  test_year: 2025
+  session_timezone: Asia/Seoul
+  cbk_max_hours: 12
+  source_cols:
+    call_id: rlf_rptp_no
+    call_ts: dclr
+    dspt_ts: dspt
+    cbk_ymd: cbk_ymd
+    cbk_tm: cbk_tm
+    sgg: sgg_nm
+    center_id: center_id
+
+ref:
+  speed_hist: data/ref/speed_hist.parquet
+  speed_norm: data/ref/speed_norm.parquet
+  link_norm: data/ref/link_norm.parquet
+  link_replay: data/ref/link_replay.parquet
+  center_coords: data/ref/center_coords.csv
+  center_coords_manual: data/ref/center_coords_manual.csv
+  center_jurisdiction: work/ref/center_jurisdiction.csv
+  speed_hist_legacy: work/speed/speed_by_gu_hour.parquet
+  road_dir: data/ref/road
+
+traffic:
+  speed_dir: work/speed
+  speed_file: speed_{year}.parquet
+  first_year: 2019
+  chunk_months: 1
+
+activity:
+  # 원본 누락 구간. 창 [t-60분, t)와 겹치면 활동량 4개가 NaN (D-020).
+  # 2026-11-24 서버 일별·시간별 건수로 확정(0건 30일 + 0건 시간 723개 = 720 + 2021-08-10 18~20시).
+  # 날짜만 쓰면 하루 단위(끝 포함), 시각까지 쓰면 [start, end) 구간.
+  gap_days:
+    - "2018-12-31"  # 데이터 시작 경계: 창이 2019-01-01 00시 앞에 걸치면(t<01:00) NaN (D-020 7번)
+    - {start: "2021-08-10 17:00:00", end: "2021-08-10 21:00:00"}  # 부분 누락(17시 9건, 18~20시 0건)
+    - {start: "2022-02-01", end: "2022-02-28"}
+    - "2022-05-01"
+    - "2023-02-18"
+
+features_v2:
+  splits_dir: data/splits_v2
+  events: work/events/events_2019_2024.parquet
+  spark_activity: work/activity_spark
+  max_year: 2024
+
+activity_spark:
+  source_path: /clean/ems_seoul_all
+  cohort_path: /clean/ems_cohort
+  out_path: file:///home/insuham/bigdata/team-work/donghyeok/activity_spark
+  results_dir: /home/insuham/bigdata/team-work/donghyeok/activity_results
+  start: "2019-01-01"
+  boundary_check_start: "2018-12-31 20:00:00"
+  end_exclusive: "2025-01-01"
+  test_year: 2025
+  # --counts-only --final: 2025 건수만 낸다(동결 후, --confirm-freeze 필수)
+  final_start: "2025-01-01"
+  final_end_exclusive: "2026-01-01"
+  session_timezone: Asia/Seoul
+  window_min: 60
+  dspt_max_lag_min: 180
+  cbk_max_hours: 12   # 복귀 시각 복원 허용 최대 시간(명세 3.5)
+  source_cols:
+    call_id: rlf_rptp_no
+    call_ts: dclr
+    dspt_ts: dspt
+    cbk_ymd: cbk_ymd
+    cbk_tm: cbk_tm
+    sgg: sgg_nm
+    center_id: center_id
+
+# 시험 1회 절차(동결 후에만 쓴다). 2025 입력은 동결 파일(weather·events·speed_hist)과 섞이지 않게 별도 파일이다.
+final:
+  manifest: configs/freeze_v1.yaml
+  done_file: final_eval_done.json       # results/ 아래. 있으면 시험 재실행 거부
+  test_base_dir: work/base_v1_test      # 서버 export.out_test 사본
+  test_events: work/events/events_2025.parquet           # configs/server/events_test.yaml 결과 사본
+  test_weather: work/weather/asos108_hourly_2025.parquet
+  test_speed_hist: data/ref/speed_hist_2025.parquet
+  # D-023 3번: 서버 ems_seoul_all 2025 시간별 건수(0건 시간 = 누락 구간). 동결 후 activity_spark.py --counts-only --final 로 만든다.
+  test_hourly_counts: results/ems_seoul_all_hourly_counts_2025.csv
+  # 동결 해시 대상 실험 코드(D-023 4번)
+  code_paths: [src/models, src/traffic, src/weather, src/stream/activity.py]

@@ -1,0 +1,5 @@
+name: g1
+kind: lgb
+dist_modes: [plus, minus]
+features_from: base_features
+extra_numeric: [rain_3h_mm, city_calls_60]

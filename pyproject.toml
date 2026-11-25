@@ -13,6 +13,8 @@ dependencies = [
 [project.optional-dependencies]
 spark = ["pyspark==3.5.*"]
 dev = ["pytest", "ruff"]
+app = ["fastapi", "uvicorn", "httpx", "pydantic>=2"]
+geo = ["osmnx", "geopandas", "shapely", "pyproj", "pyogrio"]
 
 [tool.setuptools.packages.find]
 include = ["src*"]

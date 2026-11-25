@@ -1,0 +1,4 @@
+name: simple
+kind: simple
+dist_modes: [plus]
+min_n: 50
