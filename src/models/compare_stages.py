@@ -264,6 +264,21 @@ def stage_pairs(stages_cfg: dict, include_supplementary: bool = True) -> list[tu
     return pairs
 
 
+def available_runs(info: dict, names: dict[str, str], dist: str) -> dict[str, Path]:
+    """계열의 단계 이름 -> run 폴더. 그 거리 설정의 run이 없는 단계(G6의 D−)는 빠진다."""
+    out = {}
+    for stage, model in names.items():
+        path = info["runs"].get(model, {}).get(dist)
+        if path:
+            out[stage] = Path(path)
+    return out
+
+
+def pairs_for(runs: dict[str, Path], stages_cfg: dict) -> list[tuple[str, str, str]]:
+    """run이 둘 다 있는 비교 쌍만(D+ 전용 G6 쌍은 D−에서 사라진다)."""
+    return [p for p in stage_pairs(stages_cfg) if p[0] in runs and p[1] in runs]
+
+
 def run_compare(
     runs_file: str | Path,
     dist: str,
@@ -300,13 +315,8 @@ def run_compare(
     tables = []
     for d in dists:
         for family in families:
-            names = stages_cfg["families"][family]
-            runs = {}
-            for st, model in names.items():
-                path = info["runs"].get(model, {}).get(d)
-                if path:
-                    runs[st] = Path(path)
-            pairs = [p for p in stage_pairs(stages_cfg) if p[0] in runs and p[1] in runs]
+            runs = available_runs(info, stages_cfg["families"][family], d)
+            pairs = pairs_for(runs, stages_cfg)
             if not pairs:
                 log.warning("비교할 쌍이 없다: %s %s", family, d)
                 continue

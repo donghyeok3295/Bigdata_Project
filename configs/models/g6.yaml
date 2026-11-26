@@ -1,0 +1,6 @@
+name: g6
+kind: lgb
+dist_modes: [plus]   # D+ 전용(D-026 3번)
+features_from: base_features
+# D-026·D-027: G5g + 경로 예상 시간 3개(별도 파일 data/route_v1을 load_split이 call_id로 붙인다)
+extra_numeric: [rain_3h_mm, city_calls_60, sgg_calls_60, sgg_dspt_60, center_dspt_60, cong_idx, cong_missing, open_dspt_at_t, gu_open_ctr, route_eta_min, route_eta_spread, route_missing]

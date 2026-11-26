@@ -62,6 +62,20 @@ EXTRA = {
         "open_dspt_at_t",
         "gu_open_ctr",
     ],
+    "g6": [
+        "rain_3h_mm",
+        "city_calls_60",
+        "sgg_calls_60",
+        "sgg_dspt_60",
+        "center_dspt_60",
+        "cong_idx",
+        "cong_missing",
+        "open_dspt_at_t",
+        "gu_open_ctr",
+        "route_eta_min",
+        "route_eta_spread",
+        "route_missing",
+    ],
 }
 
 
@@ -102,16 +116,22 @@ def test_stage_pairs_and_shared_settings():
         ["g4", "g2b"],
         ["g5", "g4"],
         ["g5g", "g5"],
+        ["g6", "g5g"],
     ]
-    assert STAGES["supplementary"] == [["g4", "g3"], ["g4", "g0"]]
+    assert STAGES["supplementary"] == [["g4", "g3"], ["g4", "g0"], ["g6", "g0"]]
     assert STAGES["bootstrap"] == {
         "n_boot": 1000, "seed": 42, "blocks": ["day", "week"], "week_days": 7
     }  # fmt: skip
     assert TUNE["lr_c_grid"] == {"low": 1e-5, "high": 10.0, "n": 8}
     assert TUNE["n_trials"] == 20 and TUNE["seed"] == 42
-    lgb_cfgs = [{k: v for k, v in cfg(n).items() if k not in ("name", "extra_numeric")}
+    skip = ("name", "extra_numeric", "dist_modes")  # G6는 D+ 전용이라 dist_modes만 다르다
+    lgb_cfgs = [{k: v for k, v in cfg(n).items() if k not in skip}
                 for n in STAGES["families"]["lgb"].values()]  # fmt: skip
     assert all(c == lgb_cfgs[0] for c in lgb_cfgs)
+    for fam in STAGES["families"].values():
+        for stage, name in fam.items():
+            want = ["plus"] if stage == "g6" else ["plus", "minus"]
+            assert cfg(name)["dist_modes"] == want
 
 
 # 7. 부트스트랩

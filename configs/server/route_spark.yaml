@@ -1,0 +1,23 @@
+# 서버: src/pipeline/route_spark.py 설정 (D-026 보충 D2·D3). 서버에는 pyspark·yaml만 있다.
+# 이 PC에서 아래 입력을 올린다(docs/08 4절):
+#   data/route_v1/units/*.parquet                         -> units_dir (unit_defs, paths, path_units, combos, rows_{split})
+#   data/route_v1/train2019-2022_calib1-12/{split}.parquet -> local_features_dir (call_id, route_eta_min, route_eta_spread, route_missing)
+#   data/ref/{speed_hist,speed_norm,link_norm}.parquet     -> ref_dir (학습 기간 평소 속도, 이 PC가 만든 표)
+route_spark:
+  units_dir: file:///home/insuham/bigdata/team-work/donghyeok/route_units
+  local_features_dir: file:///home/insuham/bigdata/team-work/donghyeok/route_local
+  speed_hist: file:///home/insuham/bigdata/team-work/donghyeok/route_ref/speed_hist.parquet
+  speed_norm: file:///home/insuham/bigdata/team-work/donghyeok/route_ref/speed_norm.parquet
+  link_norm: file:///home/insuham/bigdata/team-work/donghyeok/route_ref/link_norm.parquet
+  # 서버의 TOPIS 링크 속도 원본(wide: 일자, 링크아이디, 01시~24시). 경로는 서버 실제 위치로 고친다(HDFS /clean/speed 아래 변환 결과).
+  speed_path: /clean/speed
+  speed_date_col: 일자
+  speed_link_col: 링크아이디
+  speed_date_format: yyyyMMdd
+  max_date: "2024-12-31"        # 이 날짜 뒤 자료는 읽지 않는다(시험 연도, 규칙 3)
+  speed_clip_kmh: [3, 110]      # configs/route_features.yaml route.speed_clip_kmh
+  cong_clip: [0.3, 1.5]         # configs/routing.yaml road.cong_clip
+  k: 30                         # backtrack.k
+  tol_min: 1.0e-6               # D3
+  session_timezone: Asia/Seoul
+  splits: [train, valid, calib]

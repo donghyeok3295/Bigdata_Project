@@ -65,6 +65,19 @@ def expressway_only_mask(g: RoadGraph, highways: list[str]) -> np.ndarray:
     return (deg_all > 0) & (deg_ok == 0)
 
 
+def with_coord_alias(centers: pd.DataFrame, alias: dict[str, str]) -> pd.DataFrame:
+    """좌표가 없는 옛 center_id에 같은 센터의 현재 좌표 행을 복사해 붙인다(경로 계산 전용)."""
+    rows = []
+    for old, new in alias.items():
+        if old in set(centers["center_id"]):
+            continue
+        src = centers[centers["center_id"] == new]
+        if len(src) != 1:
+            raise ValueError(f"좌표 별칭 대상 {new}이 center_coords에 하나가 아니다")
+        rows.append(src.assign(center_id=old))
+    return pd.concat([centers, *rows], ignore_index=True) if rows else centers
+
+
 class Backtracker:
     """센터별 도로 거리 캐시를 가진 역추적기. 같은 입력은 항상 같은 결과를 낸다."""
 
@@ -105,7 +118,9 @@ class Backtracker:
         na = pd.read_parquet(p["node_admin"]).sort_values("node_idx")
         if not (na["node_idx"].to_numpy() == np.arange(g.n)).all():
             raise ValueError("node_admin의 node_idx가 도로 노드와 맞지 않는다")
-        centers = pd.read_csv(p["center_coords"])
+        centers = with_coord_alias(
+            pd.read_csv(p["center_coords"]), cfg["backtrack"].get("center_coord_alias") or {}
+        )
         return cls(g, na["sgg_b"].to_numpy(), load_node_jur(p["node_jur"]), centers, cfg)
 
     def has_center(self, center_id: str) -> bool:

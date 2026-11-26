@@ -17,7 +17,7 @@ from src.traffic.congestion import (
     hour_columns,
     links_long,
 )
-from src.traffic.links import combine_link_norm, link_norm_parts
+from src.traffic.links import combine_link_norm, link_norm_parts, write_link_norm_manifest
 
 log = logging.getLogger(__name__)
 
@@ -110,6 +110,7 @@ def step_link_norm(data_cfg: dict, holidays: set, years: list[int]) -> pd.DataFr
         log.info("link_norm %d wide_rows=%d sec=%.1f", year, rows, time.time() - t0)
     out = combine_link_norm(parts)
     write(out, data_cfg["ref"]["link_norm"])
+    write_link_norm_manifest(data_cfg["ref"]["link_norm"], years, len(out), (lo, hi))
     log.info("link_norm rows out=%d -> %s", len(out), data_cfg["ref"]["link_norm"])
     return out
 

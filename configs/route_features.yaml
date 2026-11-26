@@ -16,6 +16,12 @@ paths:
   jurisdiction_diag: results/route/jurisdiction_diag.csv
   backtrack_diag: results/route/backtrack_diag.csv
   valid_split: data/splits_v3/train2019-2022_calib1-12/valid.parquet
+  link_norm: data/ref/link_norm.parquet        # 학습 기간(2019-22)만. 옆에 .manifest.json(입력 연도)이 있어야 한다
+  speed_norm: data/ref/speed_norm.parquet
+  speed_hist: data/ref/speed_hist.parquet
+  link_gu: data/ref/route/link_gu.parquet      # 링크별 TOPIS 권역구분 최빈값(학습 연도)
+  cache_dir: data/route_v1/cache               # 연도별 링크 속도 행렬 캐시(.npy)
+  grade_speed_csv: results/route/grade_speed.csv
 
 linkmatch:
   crs_vertex: "EPSG:5181"     # TOPIS 보간점 좌표계 (GRS80 중부원점, 가산 북 500000)
@@ -79,3 +85,40 @@ backtrack:
   # 연결 엣지(들어오는 것·나가는 것 모두)가 이 등급뿐인 노드는 고속도로 전용 지점으로 보고 뺀다
   expressway_only_highways: [motorway, motorway_link, trunk, trunk_link]  # trunk = 서울 도시고속도로(progress 20 1.17)
   max_empty_band_rate: 0.15   # 행 기준 빈 띠 비율 보고 기준
+  # 금천소방서 신설(2022-01-17)로 소속이 바뀐 옛 ID -> 같은 센터의 현재 좌표(경로 계산 전용, center_id·out_of_jur는 그대로).
+  # 근거(라벨 무관, progress 21 1.4): 시흥은 같은 날 이어지고 구 분포·거리 중앙값이 같다. 독산은 카카오 검색이 금천119안전센터(시흥대로 342)를 돌려준다
+  center_coord_alias:
+    구로소방서 시흥119안전센터: 금천소방서 시흥119안전센터
+    구로소방서 독산119안전센터: 금천소방서 금천119안전센터
+
+# C단계 경로 시간 피처 (D-026 3번, 결정 D1~D9). 학습·서비스 공용, 하드코딩 금지.
+route:
+  variant: train2019-2022_calib1-12   # data/route_v1/{variant}/ 와 data/splits_v3/{variant}/
+  out_dir: data/route_v1
+  units_dir: data/route_v1/units      # 서버 Spark 대조용 단위 표(paths, path_units, combos, unit_defs, rows_*)
+  inputs: [call_id, dclr_ts, center_id, sgg, dist_km, out_of_jur]   # 읽는 열 화이트리스트(라벨 열 금지)
+  speed_clip_kmh: [3, 110]            # 링크 속도 자르기(① ②)
+  tree_cache: 64                      # (센터, 요일유형, 시) 트리 LRU 개수
+  eta_chunk_rows: 2000                # ETA 계산 행 묶음(메모리)
+  unit_dtype: float64                 # 경로 단위 길이·평소 초 저장형(float32로 바꾸면 메모리 절반, 학습·서비스 같이 적용)
+  grade_min_edges: 50                 # D9: 학습 기간 매칭 엣지가 이보다 적은 등급은 routing.yaml 제안값 유지
+  max_missing_rate: 0.15              # D-026 4번 중단 기준(학습 구간 route_missing)
+  check_rows: 1000                    # check_route의 features_one 대 features_batch 대조 행 수
+  one_batch_tol_min: 1.0e-9
+  spark_tol_min: 1.0e-6               # D3
+  # D9 산출(2026-11-26, python -m src.spatial.grade_speed, results/route/grade_speed.csv):
+  # 등급별 학습 기간(2019-22) 매칭 엣지 link_norm 중앙값(3~110 자름, 요일유형·시 전체 값). 매칭 엣지 50개 미만은 routing.yaml 값 유지
+  # 유지: motorway 70, motorway_link 45, unclassified 25, crossing·road 20 (매칭 엣지 0~18개)
+  grade_speed_kmh:
+    primary: 26.9
+    primary_link: 33.4
+    secondary: 23.0
+    secondary_link: 27.2
+    tertiary: 21.4
+    tertiary_link: 25.0
+    trunk: 66.7
+    trunk_link: 60.7
+    residential: 23.7
+    motorway: 70.0
+    motorway_link: 45.0
+    unclassified: 25.0

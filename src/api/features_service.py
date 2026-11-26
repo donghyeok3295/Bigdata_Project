@@ -34,17 +34,36 @@ def assert_features_available(required: list[str]) -> None:
         raise ValueError(f"서비스가 만들지 못하는 모델 입력 피처: {missing}")
 
 
+def fill_route_columns(df: pd.DataFrame, ts: pd.Timestamp, route, route_src) -> pd.DataFrame:
+    """후보 행마다 RouteEta.features_one(학습과 같은 함수)으로 경로 피처 3열을 채운다. 다른 열은 건드리지 않는다.
+
+    route_src는 서비스 원천(재생 ReplaySpeedSource, 실시간 LiveSpeedSource)이다. 현재 서비스 모델(LR G5g)은 이 열을 쓰지 않는다.
+    """
+    out = df.copy()
+    vals = [
+        route.features_one(r.center_id, r.sgg, r.dist_km, r.out_of_jur, ts, route_src)
+        for r in out.itertuples()
+    ]
+    for col in ROUTE_COLS:
+        out[col] = [v[col] for v in vals]
+    out["route_missing"] = out["route_missing"].astype("int8")
+    return out
+
+
 def build_rows(
     items: list[dict],
     ts: pd.Timestamp,
     holidays: set[date],
     ref: pd.DataFrame,
     data_cfg: dict,
+    route=None,
+    route_src=None,
 ) -> pd.DataFrame:
     """후보별 모델 입력 행. 배치와 같은 add_time_features·add_out_of_jur·clean_dist를 쓴다.
 
     items 항목: center_id, sgg, dist_km(정수 km 또는 None)와 선택 값(활동량 4개, open_dspt_at_t, gu_open_ctr, cong_idx,
     cong_missing, rain_3h_mm, rain_3h_missing). 없는 값은 null이며, 활동량·정체·강수·route 열은 슈퍼셋으로 만든다.
+    route(RouteEta)를 주면 route 열을 features_one으로 채운다(기본은 null, 현재 서비스 모델은 쓰지 않는다).
     """
     df = pd.DataFrame(
         {
@@ -63,4 +82,7 @@ def build_rows(
         df[col] = pd.to_numeric(pd.Series([i.get(col) for i in items]), errors="coerce")
     for col in ROUTE_COLS:
         df[col] = np.nan
-    return df[SERVICE_COLUMNS]
+    df = df[SERVICE_COLUMNS]
+    if route is not None:
+        df = fill_route_columns(df, ts, route, route_src)
+    return df

@@ -136,6 +136,8 @@
        - D7 ③의 구: 엣지 시작 노드의 `node_admin.sgg_b`를 쓴다(없으면 끝 노드, 서울 밖이면 정체 지수 1). `RoadGraph.edge_gu`는 9.6%가 틀려 쓰지 않는다.
        - D8 진단 값(①②③ 길이 비율, 평소 속도 ETA, 후보 수, 되돌림, 결측 사유)은 피처 파일과 분리해 `diag_{split}.parquet`에 둔다.
        - D9 등급 기본 속도: 등급별로 학습 기간(2019–22) 매칭 엣지의 링크 평소 속도 중앙값으로 정한다. 매칭이 적은 등급은 `configs/routing.yaml` 제안값을 유지한다. 라벨과 무관하며 학습 전에 정해 `configs/route_features.yaml`에 적는다.
+     - **구현 (2026-11-26, progress 21)**: D9 결과 primary 26.9, secondary 23.0, tertiary 21.4, residential 23.7, trunk 66.7km/h 등(`results/route/grade_speed.csv`, 매칭 엣지 50개 미만 등급은 제안값). 링크 속도는 float32로 저장하고 Spark는 같은 값을 double로 계산한다. G6 없이 봉인할 때는 `data.yaml final.route_seal`을 지운다.
+     - **학습 전 리뷰 반영 (2026-11-26, progress 21 1.4)**: 봉인에 도로망 추가, run에 경로 파일 sha 기록, 경로 피처는 학습 전 한 번만 확정(이후 재생성 금지), 코드 봉인은 피처 계산 파일 6개로 한정. 금천소방서 신설로 소속이 바뀐 옛 ID 2곳(구로 독산·시흥)은 경로 계산에서만 현재 좌표를 쓴다(`center_coord_alias`). `금천소방서 현장대응단`이 매핑에서 빠진 점은 한계로 적는다.
      - 교체 순서는 D-027 4번을 따른다. G6 = G5g + 경로 3개이고, 교체 비교는 LR G6 대 LR G5g다(6번의 "LR G5"는 D-027로 "LR G5g"가 된다).
    - 정의와 상수는 `configs/route_features.yaml`에 적고 **학습 전에 커밋**한다. 학습 전에 볼 수 있는 것은 라벨과 무관한 진단(매칭률, 후보 수, 결측률, 분포)뿐이다.
 4. **중단 기준**
