@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class RiskRequest(BaseModel):
@@ -13,6 +13,7 @@ class RiskRequest(BaseModel):
     sgg_calls_60: float | None = None
     sgg_dspt_60: float | None = None
     city_calls_60: float | None = None
+    gu_open_ctr: float | None = Field(default=None, ge=0)
     rain_3h_mm: float | None = None
     cong_idx: float | None = None
 
@@ -33,6 +34,8 @@ class InputsUsed(BaseModel):
     cong_idx: float
     source: str
     activity_source: str | None = None
+    gu_open_ctr: float | None = None
+    gu_open_source: str | None = None
 
 
 class RiskResponse(BaseModel):
@@ -57,6 +60,7 @@ class CompareRequest(BaseModel):
     timestamp: str | None = None
     center_activity: dict[str, float] | None = None
     center_open_dspt: dict[str, float] | None = None
+    gu_open_ctr: float | None = Field(default=None, ge=0)
     mode: str = "slider"
 
 
@@ -90,6 +94,8 @@ class Live(BaseModel):
     speed_hour: str
     mode: str | None = None
     activity_source: str | None = None
+    gu_open_ctr: float | None = None
+    gu_open_source: str | None = None
 
 
 class Candidate(BaseModel):

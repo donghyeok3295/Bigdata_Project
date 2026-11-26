@@ -4,6 +4,8 @@ from pathlib import Path
 import pandas as pd
 
 from src.api.conditions import read_parquet_upto
+from src.models.dynamic_features import GU_OPEN_COL, gu_open_for_rows
+from src.models.features import apply_center_rename
 from src.stream.activity import LAYERS, OPEN_COL, ActivityIndex
 from src.traffic.congestion import day_type, day_types
 
@@ -17,12 +19,22 @@ class ActivitySource:
 
     source = "replay"
 
-    def __init__(self, index: ActivityIndex | None):
+    def __init__(self, index: ActivityIndex | None, center_sgg: dict[str, str] | None = None):
         self.index = index
+        self.center_sgg = center_sgg or {}
 
     @classmethod
-    def from_file(cls, path: str, max_year: int) -> "ActivitySource":
-        """events.parquet를 읽는다. 없으면 index=None. max_year 이후 이벤트는 읽지 않는다."""
+    def from_file(
+        cls,
+        path: str,
+        max_year: int,
+        center_rename: dict[str, str] | None = None,
+        center_sgg: dict[str, str] | None = None,
+    ) -> "ActivitySource":
+        """events.parquet를 읽는다. 없으면 index=None. max_year 이후 이벤트는 읽지 않는다.
+
+        center_rename을 주면 이벤트 center_id에 학습과 같은 매핑을 적용하고(D-026 2번), center_sgg는 gu_open_ctr의 센터 → 소재 구 사전이다(D-027).
+        """
         p = Path(path)
         if not p.exists():
             log.warning("재생 이벤트 파일 없음(%s): 활동량은 null", p)
@@ -32,12 +44,30 @@ class ActivitySource:
         names = set(pq.ParquetFile(p).schema_arrow.names)
         cols = [c for c in EVENT_COLUMNS if c in names]
         df = read_parquet_upto(p, "call_ts", max_year, "activity events", cols)
-        return cls(ActivityIndex.from_events(df))
+        if center_rename:
+            df = apply_center_rename(df, center_rename)
+        return cls(ActivityIndex.from_events(df), center_sgg)
 
     @property
     def available(self) -> bool:
         """이벤트 인덱스가 있는지."""
         return self.index is not None
+
+    def gu_open_at(self, t: pd.Timestamp, sgg: str) -> tuple[float | None, list[str]]:
+        """신고 구 소재 센터들의 출동 중 기록 수(gu_open_ctr). 학습과 같은 gu_open_for_rows를 쓴다. 못 구하면 (None, 경고)."""
+        if self.index is None or self.index.open_start is None:
+            return None, ["재생 이벤트에 복귀 시각 없음: 관내 센터 출동 중 기록 수는 null"]
+        if not self.center_sgg:
+            return None, ["센터 소재 구 표 없음: 관내 센터 출동 중 기록 수는 null"]
+        ts = pd.Timestamp(t)
+        if ts.tzinfo is not None:
+            ts = ts.tz_convert("Asia/Seoul").tz_localize(None)
+        v = gu_open_for_rows(
+            self.index, pd.Series([ts]), pd.Series([sgg], dtype=object), self.center_sgg
+        ).iloc[0]
+        if pd.isna(v):
+            return None, ["최근 12시간이 원본 누락 구간과 겹쳐 관내 센터 출동 중 기록 수는 null"]
+        return float(v), []
 
     def at(self, t: pd.Timestamp, sgg: str, center_id: str) -> tuple[dict, list[str]]:
         """(활동량 4값과 open_dspt_at_t, 못 구한 값은 None, 경고 목록)."""
@@ -63,10 +93,6 @@ class ActivitySource:
         return out, warns
 
 
-TYPICAL_TRAIN = "data/splits_v2/train2019-2022_calib1-12/train.parquet"
-TYPICAL_OUT = "data/ref/activity_typical.parquet"
-
-
 SGG_LAYERS = ("sgg_calls_60", "sgg_dspt_60")
 
 
@@ -81,10 +107,12 @@ def build_typical_activity(
     import pyarrow.parquet as pq
 
     names = set(pq.ParquetFile(train_path).schema_arrow.names)
-    cols = ["date", "hour", "sgg", "center_id", *LAYERS, *([OPEN_COL] if OPEN_COL in names else [])]
+    extra = [c for c in (OPEN_COL, GU_OPEN_COL) if c in names]
+    cols = ["date", "hour", "sgg", "center_id", *LAYERS, *extra]
     df = pd.read_parquet(train_path, columns=cols)
     center_layers = ("center_dspt_60", *([OPEN_COL] if OPEN_COL in df.columns else []))
-    pooled_layers = (*LAYERS, *([OPEN_COL] if OPEN_COL in df.columns else []))
+    sgg_layers = (*SGG_LAYERS, *([GU_OPEN_COL] if GU_OPEN_COL in df.columns else []))
+    pooled_layers = (*LAYERS, *extra)
     df["day_type"] = day_types(df["date"], holidays)
     keys = ["day_type", "hour"]
     parts = []
@@ -98,7 +126,7 @@ def build_typical_activity(
 
     add("pooled", None, pooled_layers)
     add("city", None, ("city_calls_60",))
-    add("sgg", "sgg", SGG_LAYERS)
+    add("sgg", "sgg", sgg_layers)
     add("center", "center_id", center_layers)
     out = pd.concat(parts, ignore_index=True)
     log.info("typical activity: rows in=%d out=%d", len(df), len(out))
@@ -142,6 +170,16 @@ class TypicalActivity:
         """평소값 표가 있는지."""
         return bool(self.lookup)
 
+    def gu_open_at(self, t: pd.Timestamp, sgg: str) -> tuple[float | None, list[str]]:
+        """gu_open_ctr 평소값: (구, 요일유형, 시간) 중앙값, 없으면 전체 중앙값. 표에 없으면 (None, 경고)."""
+        dt, hour = day_type(t.date(), self.holidays), int(t.hour)
+        v = self.lookup.get(("sgg", str(sgg), dt, hour, GU_OPEN_COL))
+        if v is None:
+            v = self.lookup.get(("pooled", "", dt, hour, GU_OPEN_COL))
+        if v is None:
+            return None, ["활동량 평소값 표에 관내 센터 출동 중 기록 수 없음: 다시 생성 필요(null)"]
+        return v, []
+
     def at(self, t: pd.Timestamp, sgg: str, center_id: str) -> tuple[dict, list[str]]:
         """(활동량 4값과 open_dspt_at_t, 없으면 None, 경고 목록). 구·센터별 값이 없으면 전체 중앙값."""
         if not self.lookup:
@@ -166,10 +204,13 @@ class TypicalActivity:
 
 
 if __name__ == "__main__":
-    from src.models.features import load_holidays
+    from src.models.features import load_holidays, load_yaml
 
     logging.basicConfig(level=logging.INFO, format="%(message)s")
+    cfg = load_yaml("configs/system.yaml")
     tbl = build_typical_activity(
-        TYPICAL_TRAIN, load_holidays("configs/holidays_kr.yaml"), TYPICAL_OUT
+        str(Path(cfg["model"]["baseline_splits_dir"]) / "train.parquet"),
+        load_holidays(cfg["paths"]["holidays"]),
+        cfg["paths"]["activity_typical"],
     )
     print(tbl.shape)

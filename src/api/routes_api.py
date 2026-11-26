@@ -16,6 +16,7 @@ from src.api.schemas import (
     RiskResponse,
     StreamStatus,
 )
+from src.models.dynamic_features import GU_OPEN_COL
 from src.spatial.jurisdiction import find_centers
 from src.spatial.route import ambulance_route, road_distances_to_point
 from src.stream.activity import LAYERS, OPEN_COL
@@ -104,6 +105,16 @@ def rain_inputs(cond: dict, override: float | None) -> tuple[float, int, float]:
     return (np.nan if missing else cond["rain_3h_mm"]), missing, cond["rain_3h_mm"]
 
 
+def gu_open_for(
+    ctx: Context, t: pd.Timestamp, sgg: str, given: float | None
+) -> tuple[float | None, str, list[str]]:
+    """신고 구의 관내 센터 출동 중 기록 수와 출처. 요청 입력 > 모드의 공급원(replay 재생 이벤트, live 평소값)."""
+    if given is not None:
+        return float(given), "request", []
+    value, warns = ctx.activity.gu_open_at(t, sgg)
+    return value, ctx.activity.source, warns
+
+
 @router.post("/risk", response_model=RiskResponse)
 def risk(req: RiskRequest, request: Request) -> RiskResponse:
     """조건 하나의 8분 내 도착 확률과 주요 요인."""
@@ -117,6 +128,8 @@ def risk(req: RiskRequest, request: Request) -> RiskResponse:
     cond, warnings = conditions_for(ctx, t, req.sgg)
     act, act_warn = ctx.activity.at(t, req.sgg, req.center_id)
     warnings += act_warn
+    gu_open, gu_open_source, gu_warn = gu_open_for(ctx, t, req.sgg, req.gu_open_ctr)
+    warnings += gu_warn
     act_given = any(getattr(req, k) is not None for k in (*LAYERS, OPEN_COL))
     act_source = "request" if act_given else ctx.activity.source
     model_rain, rain_missing, shown_rain = rain_inputs(cond, req.rain_3h_mm)
@@ -127,6 +140,8 @@ def risk(req: RiskRequest, request: Request) -> RiskResponse:
         "cong_idx": cong,
         "source": "request" if overridden else cond["source"],
         "activity_source": act_source,
+        "gu_open_ctr": gu_open,
+        "gu_open_source": gu_open_source,
     }
 
     def respond(p: float | None, level: str, factors: list[dict]) -> RiskResponse:
@@ -153,6 +168,7 @@ def risk(req: RiskRequest, request: Request) -> RiskResponse:
     for k in (*LAYERS, OPEN_COL):
         if getattr(req, k) is not None:
             item[k] = getattr(req, k)
+    item[GU_OPEN_COL] = gu_open
     item["cong_idx"] = cong
     item["rain_3h_mm"] = model_rain
     item["rain_3h_missing"] = rain_missing
@@ -251,6 +267,8 @@ def compare(req: CompareRequest, request: Request) -> CompareResponse:
     model_rain, rain_missing, _ = rain_inputs(cond, None)
     overrides = req.center_activity or {}
     open_overrides = req.center_open_dspt or {}
+    gu_open, gu_open_source, gu_warn = gu_open_for(ctx, t, sgg, req.gu_open_ctr)
+    warnings += gu_warn
     items, acts, act_src = [], [], []
     for r in cand.itertuples():
         act, act_warn = ctx.activity.at(t, sgg, r.center_id)
@@ -269,6 +287,7 @@ def compare(req: CompareRequest, request: Request) -> CompareResponse:
                 "sgg": sgg,
                 "dist_km": dist,
                 **act,
+                GU_OPEN_COL: gu_open,
                 "cong_idx": cond["cong_idx"],
                 "cong_missing": cond["cong_missing"],
                 "rain_3h_mm": model_rain,
@@ -342,6 +361,8 @@ def compare(req: CompareRequest, request: Request) -> CompareResponse:
             "speed_hour": cond["speed_hour"],
             "mode": ctx.mode,
             "activity_source": ("request" if overrides or open_overrides else ctx.activity.source),
+            "gu_open_ctr": gu_open,
+            "gu_open_source": gu_open_source,
         },
         candidates=out,
         model_features=ctx.model.required,

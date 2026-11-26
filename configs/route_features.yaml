@@ -1,0 +1,81 @@
+# G6 경로 기반 이동 시간 준비 단계 설정 (D-026 3번). 학습·서비스 공용, 하드코딩 금지.
+
+paths:
+  road_dir: data/ref/road
+  node_admin: data/ref/route/node_admin.parquet
+  jurisdiction_table: work/ref/center_jurisdiction.csv
+  center_coords: data/ref/center_coords.csv
+  center_rename: work/ref/center_rename.csv
+  speed_glob_dir: work/speed            # speed_{연도}.parquet, 2019~2024만 쓴다 (2025 금지)
+  speed_years: [2019, 2020, 2021, 2022, 2023, 2024]
+  link_vertex_2022: raw/ref/topis_link/서비스링크 보간점 정보(LINK_VERTEX)_2022.xlsx
+  link_vertex_2025: raw/ref/topis_link/서비스링크 보간점 정보(LINK_VERTEX)_2025.xlsx
+  linkmatch: data/ref/route/linkmatch.parquet
+  linkmatch_summary: results/route/linkmatch_summary.csv
+  node_jur: data/ref/route/node_jur.parquet
+  jurisdiction_diag: results/route/jurisdiction_diag.csv
+  backtrack_diag: results/route/backtrack_diag.csv
+  valid_split: data/splits_v3/train2019-2022_calib1-12/valid.parquet
+
+linkmatch:
+  crs_vertex: "EPSG:5181"     # TOPIS 보간점 좌표계 (GRS80 중부원점, 가산 북 500000)
+  crs_metric: "EPSG:5181"     # 거리 계산용 미터 좌표계
+  crs_wgs: "EPSG:4326"
+  seoul_bbox: {lat: [37.3, 37.8], lon: [126.6, 127.3]}   # 변환 검증 범위
+  buffer_m: 20                # OSM 엣지가 TOPIS 선의 이 반경 안에 있어야 한다
+  max_angle_deg: 30           # 진행 방향 차 상한 (엣지는 u -> v 방향 하나로 비교)
+  min_overlap: 0.6            # 엣지 길이 중 버퍼 안에 든 비율 하한
+  tangent_window_m: 5         # 방향 계산용 접선 창 (중간점 기준 +-)
+  min_link_rate: 0.8          # 링크 개수 기준 매칭률 중단 기준 (D-026 4번)
+  prefer_version: 2022        # 같은 링크가 두 판에 있으면 이 판을 쓴다
+
+jurisdiction:
+  use_parent_fallback: false  # parent 이름 일치는 추정이라 끈다 (신당·신길2·일원2 등)
+  # 관할 표 동 이름 -> 노드 법정동/행정동 이름. 확실한 표기 차이만 넣는다 (진행 기록 20번 1.11절).
+  aliases:
+    상계3동: [상계3.4동]
+    상계4동: [상계3.4동]
+    상계6동: [상계6.7동]
+    상계7동: [상계6.7동]
+    중계2동: [중계2.3동]
+    중계3동: [중계2.3동]
+    면목3동: [면목제3.8동]
+    면목8동: [면목제3.8동]
+    북아현1동: [북아현동]
+    북아현2동: [북아현동]
+    북아현3동: [북아현동]
+    삼선1동: [삼선동]
+    삼선2동: [삼선동]
+    동선1동: [동선동]
+    동선2동: [동선동]
+    문래1동: [문래동]
+    문래2동: [문래동]
+    영등포1동: [영등포동, 영등포본동]
+    영등포2동: [영등포동, 영등포본동]
+    영등포3동: [영등포동, 영등포본동]
+    동소문동: [동소문동1가, 동소문동2가, 동소문동3가, 동소문동4가, 동소문동5가, 동소문동6가, 동소문동7가]  # 노드는 1~7가로 나뉘어 있다
+    명륜동1가: [명륜1가]
+    명륜동2가: [명륜2가]
+    명륜동3가: [명륜3가]
+    명륜동4가: [명륜4가]
+    세종로동: [세종로]
+  # 행정동 명칭 변경·통합: 행정동 이름(hdong)에만 맞춘다. 법정동에도 맞추면 법정동 신당동 전체가 붙는다
+  # (위키백과 확인, 카카오 현재 행정동 코드와 일치. progress 20 1.15·1.17)
+  aliases_h:
+    신당1동: [신당동]      # 2013-07-20 개칭
+    신당2동: [다산동]
+    신당3동: [약수동]
+    신당4동: [청구동]
+    신당6동: [동화동]
+    일원2동: [개포3동]     # 2022-12-23 개칭
+    신길2동: [영등포본동]  # 2008-09-01 영등포1동과 통합. 영등포 센터와 관할이 겹친다
+    용신동: [용두동, 신설동]  # 2009 통합, 2025-07 재분리
+
+backtrack:
+  k: 30
+  seed: 42
+  band_km: 0.5                # 띠 [d-0.5, d+0.5) km, d=0이면 [0, 0.5)
+  include_center_access: true # 센터 좌표 -> 가장 가까운 노드 진입 거리를 도로 거리에 더한다
+  # 연결 엣지(들어오는 것·나가는 것 모두)가 이 등급뿐인 노드는 고속도로 전용 지점으로 보고 뺀다
+  expressway_only_highways: [motorway, motorway_link, trunk, trunk_link]  # trunk = 서울 도시고속도로(progress 20 1.17)
+  max_empty_band_rate: 0.15   # 행 기준 빈 띠 비율 보고 기준
