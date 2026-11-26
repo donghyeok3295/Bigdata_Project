@@ -9,7 +9,7 @@ from src.api.conditions import ConditionStore, LiveConditionStore, load_speed_hi
 from src.api.features_service import assert_features_available
 from src.api.live_runtime import LiveCollector, build_live, resolve_mode
 from src.api.model_service import ModelService
-from src.models.features import load_holidays, load_yaml
+from src.models.features import center_sgg_map, load_center_rename, load_holidays, load_yaml
 from src.spatial.geocode import Geocoder, load_env, load_gu_polygons
 from src.spatial.graph import NODES_FILE, RoadGraph
 from src.stream.clock import ReplayClock
@@ -106,7 +106,15 @@ def load_context(sys_cfg: dict | None = None, data_cfg: dict | None = None) -> C
         ctx.activity = TypicalActivity.from_file(sys_cfg["paths"]["activity_typical"], ctx.holidays)
     else:
         ctx.conditions = _try(ctx, "conditions", _cond)
-        ctx.activity = ActivitySource.from_file(sys_cfg["replay"]["events"], max_year)
+        rename = _try(
+            ctx,
+            "center_rename",
+            lambda: load_center_rename(data_cfg["features_v3"]["center_rename"]),
+        )
+        center_sgg = _try(ctx, "center_sgg_map", lambda: center_sgg_map(data_cfg))
+        ctx.activity = ActivitySource.from_file(
+            sys_cfg["replay"]["events"], max_year, rename, center_sgg
+        )
     ctx.routing_cfg = load_yaml("configs/routing.yaml")
     ctx.road = _load_road(ctx, data_cfg)
     return ctx

@@ -10,7 +10,7 @@ log = logging.getLogger(__name__)
 
 TS_FORMAT = "%Y-%m-%d %H:%M:%S"
 ACTIVITY_COLS = ["city_calls_60", "sgg_calls_60", "sgg_dspt_60", "center_dspt_60"]
-OPEN_COLS = ["open_dspt_at_t"]
+OPEN_COLS = ["open_dspt_at_t", "gu_open_ctr"]
 CONDITION_COLS = ["cong_idx", "cong_missing", "rain_3h_mm", "rain_3h_missing"]
 ROUTE_COLS = ["route_eta_min", "route_eta_spread", "route_missing"]
 BASE_COLS = [
@@ -43,7 +43,7 @@ def build_rows(
 ) -> pd.DataFrame:
     """후보별 모델 입력 행. 배치와 같은 add_time_features·add_out_of_jur·clean_dist를 쓴다.
 
-    items 항목: center_id, sgg, dist_km(정수 km 또는 None)와 선택 값(활동량 4개, open_dspt_at_t, cong_idx,
+    items 항목: center_id, sgg, dist_km(정수 km 또는 None)와 선택 값(활동량 4개, open_dspt_at_t, gu_open_ctr, cong_idx,
     cong_missing, rain_3h_mm, rain_3h_missing). 없는 값은 null이며, 활동량·정체·강수·route 열은 슈퍼셋으로 만든다.
     """
     df = pd.DataFrame(

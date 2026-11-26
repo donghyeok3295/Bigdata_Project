@@ -2,9 +2,9 @@
 mode: replay
 
 model:
-  run_dir: models/lr_g5/dplus/20261124_181530  # D-025 서비스 모델
-  label: LR-G5/dplus
-  baseline_splits_dir: data/splits_v2/train2019-2022_calib1-12
+  run_dir: models/lr_g5g/dplus/20261125_195615  # D-027 서비스 모델: 모든 모드에서 LR G5g D+
+  label: LR-G5g/dplus
+  baseline_splits_dir: data/splits_v3/train2019-2022_calib1-12  # D-027 v3 분할(train만 사용)
 
 replay:
   window: ["2024-03-01", "2024-12-31"]
@@ -39,7 +39,7 @@ paths:
   center_coords: data/ref/center_coords.csv
   weather: work/weather/asos108_hourly.parquet
   holidays: configs/holidays_kr.yaml
-  activity_typical: data/ref/activity_typical.parquet  # live 모드 활동량 기본값(python -m src.api.activity_source)
+  activity_typical: data/ref/activity_typical.parquet  # D-027 gu_open_ctr 평소값 포함. live 모드 활동량 기본값(python -m src.api.activity_source)
   gu_geojson_js: 기업튜터링/mockup/seoul_gu.js
   centers_mockup_js: 기업튜터링/mockup/mock/centers.js
 
