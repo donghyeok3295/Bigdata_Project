@@ -9,8 +9,10 @@ import yaml
 
 from src.api.activity_source import ActivitySource, TypicalActivity, build_typical_activity
 from src.models.dynamic_features import (
+    GU_OPEN_COL,
     NEW_COLUMNS,
     add_dynamic_features,
+    gu_open_for_rows,
     open_dspt_for_rows,
 )
 from src.pipeline import activity_spark as spark_mod
@@ -380,3 +382,57 @@ def test_typical_activity_includes_open_layer(tmp_path):
     build_typical_activity(str(src), set(), str(out))
     got, _ = TypicalActivity.from_file(str(out), set()).at(mon, "가구", "A")
     assert got[OPEN_COL] is None and got["city_calls_60"] == 1.0
+
+
+def test_gu_open_counts_all_centers_in_report_gu():
+    rows = [
+        (T - 30 * M, T - 28 * M, T + 10 * M, "A"),  # 가구 A, 진행 중
+        (T - 50 * M, T - 45 * M, T + 1 * M, "B"),  # 가구 B, 진행 중
+        (T - 90 * M, T - 88 * M, T - 5 * M, "B"),  # 이미 복귀
+        (T - 20 * M, T - 18 * M, T + 30 * M, "C"),  # 나구 C
+        (T - 20 * M, T - 18 * M, T + 30 * M, "Z"),  # 소재 구 모름 -> 세지 않음
+        (T, T + 1 * M, T + 40 * M, "A"),  # t 이후 출동 -> 세지 않음(자기 기록 포함)
+    ]
+    idx = ActivityIndex.from_events(_ev(rows), gap_days=[])
+    center_sgg = {"A": "가구", "B": "가구", "C": "나구"}
+    ts = pd.Series([T, T, T, T + 2 * M])
+    sgg = pd.Series(["가구", "나구", "다구", "가구"])
+    got = gu_open_for_rows(idx, ts, sgg, center_sgg)
+    assert got.tolist() == [2.0, 1.0, 0.0, 2.0]
+    one = open_dspt_for_rows(idx, ts.iloc[:1], pd.Series(["A"]))
+    assert one.iloc[0] == 1.0  # 센터 층은 A만
+
+
+def test_gu_open_excludes_dspt_or_cbk_equal_t():
+    rows = [
+        (T - 10 * M, T, T + 30 * M, "A"),  # dspt == t -> 세지 않음
+        (T - 40 * M, T - 35 * M, T, "A"),  # cbk == t -> 세지 않음
+        (T - 40 * M, T - 35 * M, T + 1 * M, "A"),  # dspt < t < cbk
+    ]
+    idx = ActivityIndex.from_events(_ev(rows), gap_days=[])
+    got = gu_open_for_rows(idx, pd.Series([T]), pd.Series(["가구"]), {"A": "가구"})
+    assert got.tolist() == [1.0]
+
+
+def test_gu_open_nan_on_gap_and_v3_column_last():
+    rows = [(T - 30 * M, T - 28 * M, T + 10 * M, "A")]
+    gap = (T - 3 * H, T - 2 * H)
+    idx = ActivityIndex.from_events(
+        _ev(rows), gap_days=[{"start": str(gap[0]), "end": str(gap[1])}]
+    )
+    got = gu_open_for_rows(
+        idx, pd.Series([T, T + 13 * H]), pd.Series(["가구", "가구"]), {"A": "가구"}
+    )
+    assert np.isnan(got.iloc[0]) and got.iloc[1] == 0.0
+    from tests.test_dynamic_features import DATA_CFG, FEAT_CFG, _base, _sources
+
+    base = _base()
+    src = _sources()
+    src["events"] = src["events"].assign(cbk_ts=["2024-07-01 17:50:00", None])
+    assert (
+        list(add_dynamic_features(base, src, DATA_CFG, FEAT_CFG).columns)
+        == list(base.columns) + NEW_COLUMNS
+    )
+    src["center_sgg"] = {"A": "가구"}
+    out = add_dynamic_features(base, src, DATA_CFG, FEAT_CFG)
+    assert list(out.columns) == list(base.columns) + NEW_COLUMNS + [GU_OPEN_COL]

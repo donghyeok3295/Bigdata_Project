@@ -2,14 +2,17 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from src.models.features import (
     BASE_COLUMNS,
     add_out_of_jur,
     add_time_features,
+    apply_center_rename,
     build_base_table,
     clean_dist,
     filter_safety_center,
+    load_center_rename,
     load_holidays,
     load_yaml,
     make_label,
@@ -121,3 +124,61 @@ def test_filter_safety_center_counts_by_year():
     assert (row23["n_total"], row23["n_center"], row23["n_excluded"]) == (3, 1, 2)
     assert row23["n_field_unit"] == 1 and row23["n_other"] == 1
     assert excl[excl["year"] == 2024].iloc[0]["n_rescue"] == 1
+
+
+def test_clean_dist_round_half_up_after_error_rule():
+    out = clean_dist(pd.Series([0.4, 0.5, 1.49, 1.5, 2.0, 99.6, -0.2, None]), 100, round_km=True)
+    assert out.iloc[:6].tolist() == [0.0, 1.0, 1.0, 2.0, 2.0, 100.0]
+    assert out.iloc[6:].isna().all()
+
+
+def test_load_center_rename_requires_one_to_one(tmp_path):
+    path = tmp_path / "r.csv"
+    pd.DataFrame({"old_center_id": ["X 현장대응단"], "new_center_id": ["X 119안전센터"]}).to_csv(
+        path, index=False
+    )
+    assert load_center_rename(str(path)) == {"X 현장대응단": "X 119안전센터"}
+    pd.DataFrame({"old_center_id": ["A", "B"], "new_center_id": ["N", "N"]}).to_csv(
+        path, index=False
+    )
+    with pytest.raises(ValueError, match="일대일"):
+        load_center_rename(str(path))
+
+
+def test_apply_center_rename_keeps_other_rows():
+    df = pd.DataFrame(
+        {"center_id": ["X 현장대응단", "Y 현장대응단", "A 119안전센터"], "v": [1, 2, 3]}
+    )
+    out = apply_center_rename(df, {"X 현장대응단": "X 119안전센터"})
+    assert out["center_id"].tolist() == ["X 119안전센터", "Y 현장대응단", "A 119안전센터"]
+    assert df["center_id"].iloc[0] == "X 현장대응단"
+
+
+def test_build_base_table_v3_rename_and_rounding(tmp_path):
+    ref = tmp_path / "ref.parquet"
+    pd.DataFrame({"center_id": ["X 119안전센터"], "center_sgg": ["강남구"]}).to_parquet(ref)
+    hol = tmp_path / "h.yaml"
+    hol.write_text('holidays:\n  2023:\n    - "2023-10-03"\n', encoding="utf-8")
+    data_cfg = {**load_yaml("configs/data.yaml"), "holidays": str(hol), "ref_center_sgg": str(ref)}
+    raw = pd.DataFrame(
+        {
+            "call_id": ["1", "2", "3"],
+            "dclr_str": ["2023-05-01 08:00:00", "2023-05-01 09:00:00", "2023-05-01 10:00:00"],
+            "center_id": ["X 현장대응단", "X 현장대응단", "Y 현장대응단"],
+            "cntr_nm": ["현장대응단", "현장대응단", "현장대응단"],
+            "sgg": ["강남구", "서초구", "강남구"],
+            "dist_raw": [2.4, 6.6, 1.5],
+            "resp_min": [7.0, 9.0, 4.0],
+        }
+    )
+    feat = load_yaml("configs/features.yaml")
+    out = build_base_table(raw, data_cfg, feat, {"X 현장대응단": "X 119안전센터"}, round_km=True)
+    assert out["center_id"].tolist() == ["X 119안전센터", "X 119안전센터", "Y 현장대응단"]
+    assert out["unit_type"].tolist() == ["center", "center", "field_unit"]
+    assert out["out_of_jur"].iloc[:2].tolist() == [0.0, 1.0] and np.isnan(out["out_of_jur"].iloc[2])
+    assert out["dist_km"].tolist() == [2.0, 7.0, 2.0]
+    assert out["out_of_range"].tolist() == [0, 1, 0]
+    kept, _ = filter_safety_center(out)
+    assert kept["call_id"].tolist() == ["1", "2"]
+    plain = build_base_table(raw, data_cfg, feat)
+    assert plain["unit_type"].tolist() == ["field_unit"] * 3 and plain["dist_km"].iloc[0] == 2.4

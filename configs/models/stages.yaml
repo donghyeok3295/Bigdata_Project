@@ -1,5 +1,5 @@
-service_model: {model: lr_g5, dist: plus}  # 시스템 서비스 모델(D-025 1번, D-024 8번 대체). 시험 결과를 보고 고르지 않는다
-order: [g0, r, g1, g2a, g2b, g3, g4, g5]
+service_model: {model: lr_g5g, dist: plus}  # 모든 모드(D-027 결과 2번). 실시간 gu_open_ctr는 상황실 입력(기본 평소값). 시험 결과를 보고 고르지 않는다
+order: [g0, r, g1, g2a, g2b, g3, g4, g5, g5g]
 compare:
   - [r, g0]
   - [g1, r]
@@ -8,12 +8,13 @@ compare:
   - [g3, g1]
   - [g4, g2b]
   - [g5, g4]
+  - [g5g, g5]  # D-027
 supplementary:
   - [g4, g3]
   - [g4, g0]
 families:
-  lgb: {g0: g0, r: r, g1: g1, g2a: g2a, g2b: g2b, g3: g3, g4: g4, g5: g5}
-  lr: {g0: lr, r: lr_r, g1: lr_g1, g2a: lr_g2a, g2b: lr_g2b, g3: lr_g3, g4: lr_g4, g5: lr_g5}
+  lgb: {g0: g0, r: r, g1: g1, g2a: g2a, g2b: g2b, g3: g3, g4: g4, g5: g5, g5g: g5g}
+  lr: {g0: lr, r: lr_r, g1: lr_g1, g2a: lr_g2a, g2b: lr_g2b, g3: lr_g3, g4: lr_g4, g5: lr_g5, g5g: lr_g5g}
 bootstrap: {n_boot: 1000, seed: 42, blocks: [day, week], week_days: 7}
 delta_file: delta.csv
 stage_runs_file: stage_runs_{variant}_{set_id}.json

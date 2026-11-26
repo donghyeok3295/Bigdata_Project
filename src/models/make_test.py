@@ -6,7 +6,14 @@ from pathlib import Path
 import pandas as pd
 
 from src.models.dynamic_features import add_dynamic_features, load_dynamic_sources
-from src.models.features import build_base_table, filter_safety_center, load_yaml
+from src.models.features import (
+    apply_center_rename,
+    build_base_table,
+    center_sgg_map,
+    filter_safety_center,
+    load_center_rename,
+    load_yaml,
+)
 from src.models.final_guard import check_ready_for_final, mark_stage_done
 from src.models.make_splits import read_export
 from src.stream.activity import ActivityIndex
@@ -47,9 +54,9 @@ def check_test_sources(sources: dict, test_year: int) -> None:
             raise ValueError(f"{name}의 {col} 범위 {t.min()}~{t.max()}가 {test_year}년이 아니다")
 
 
-def load_test_sources(data_cfg: dict) -> dict:
+def load_test_sources(data_cfg: dict, center_rename: dict[str, str] | None = None) -> dict:
     """동결된 2019~2024 입력에 2025 별도 파일(이벤트·강수·속도)을 이어 붙이고 2025 누락 시간을 활동량 누락 구간에 더한다."""
-    sources = load_dynamic_sources(data_cfg)
+    sources = load_dynamic_sources(data_cfg, center_rename)
     fin = data_cfg["final"]
     test_year = data_cfg["split_years"]["test"][0]
     new = {
@@ -57,6 +64,8 @@ def load_test_sources(data_cfg: dict) -> dict:
         "weather": pd.read_parquet(fin["test_weather"]),
         "speed_hist": pd.read_parquet(fin["test_speed_hist"]),
     }
+    if center_rename:
+        new["events"] = apply_center_rename(new["events"], center_rename)
     check_test_sources(new, test_year)
     gaps = zero_hour_gaps(fin["test_hourly_counts"], test_year)
     log.info("2025 누락 구간(0건 시간 병합) %d개", len(gaps))
@@ -78,11 +87,16 @@ def make_test(data_cfg: dict, feat_cfg: dict, manifest_path: str | Path | None =
     t0 = time.time()
     test_year = data_cfg["split_years"]["test"][0]
     raw = read_export(data_cfg["final"]["test_base_dir"])
-    base = build_base_table(raw, data_cfg, feat_cfg)
+    v3 = manifest.get("feature_set") == "v3"
+    rename = load_center_rename(data_cfg["features_v3"]["center_rename"]) if v3 else None
+    base = build_base_table(raw, data_cfg, feat_cfg, rename, round_km=v3)
     if (base["year"] != test_year).any():
         raise ValueError(f"2025 사본에 {test_year}년이 아닌 행이 있다")
     kept, _ = filter_safety_center(base)
-    df = add_dynamic_features(kept, load_test_sources(data_cfg), data_cfg, feat_cfg, True)
+    sources = load_test_sources(data_cfg, rename)
+    if v3:
+        sources["center_sgg"] = center_sgg_map(data_cfg)
+    df = add_dynamic_features(kept, sources, data_cfg, feat_cfg, True)
     train_cols = list(pd.read_parquet(Path(manifest["splits_dir"]) / "calib.parquet").columns)
     if list(df.columns) != train_cols:
         raise ValueError(f"열 구성이 calib과 다르다: {list(df.columns)} != {train_cols}")

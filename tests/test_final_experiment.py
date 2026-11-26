@@ -167,7 +167,7 @@ def frozen(synth_base, tmp_path, monkeypatch):
 def test_freeze_manifest_contents(frozen):
     data_cfg, _, manifest, _, _ = frozen
     assert (
-        manifest["service_model"] == {"model": "lr_g5", "dist": "plus"} == STAGES["service_model"]
+        manifest["service_model"] == {"model": "lr_g5g", "dist": "plus"} == STAGES["service_model"]
     )
     assert "g5" in freeze.expected_runs(STAGES)
     assert manifest["feature_set"] == "v2"
@@ -196,7 +196,7 @@ def test_freeze_requires_all_expected_runs(frozen):
 
 def test_ready_for_final_passes_then_blocks(frozen, monkeypatch):
     data_cfg, mpath, _, _, _ = frozen
-    assert fg.check_ready_for_final(data_cfg)["service_model"]["model"] == "lr_g5"
+    assert fg.check_ready_for_final(data_cfg)["service_model"]["model"] == "lr_g5g"
     monkeypatch.setattr(fg, "tag_exists", lambda tag: False)
     with pytest.raises(RuntimeError, match="태그"):
         fg.check_ready_for_final(data_cfg)
