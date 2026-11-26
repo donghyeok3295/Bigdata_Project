@@ -46,10 +46,45 @@ def tagged_text(tag: str, path: str) -> str | None:
     return out.stdout if out.returncode == 0 else None
 
 
+def route_hash_paths(data_cfg: dict, splits_dir: str) -> dict[str, Path]:
+    """경로 피처 봉인 대상(D-026 11번): 경로 피처 파일, 링크 매칭표, 링크 평소 속도(와 연도 매니페스트), 관할·매핑표, 도로망, 설정.
+
+    data.yaml final.route_seal이 없으면(G6 없이 봉인) 빈 사전이다.
+    """
+    seal = (data_cfg.get("final") or {}).get("route_seal")
+    if not seal:
+        return {}
+    rcfg = load_yaml_file(seal)
+    p = rcfg["paths"]
+    root = Path(data_cfg["features_v3"]["route_dir"]) / Path(splits_dir).name
+    out = {f"route_{n}": root / f"{n}.parquet" for n in ("train", "valid", "calib")}
+    out["route_manifest"] = root / "manifest.json"
+    out["linkmatch"] = Path(p["linkmatch"])
+    out["link_norm"] = Path(p["link_norm"])
+    out["link_norm_manifest"] = Path(str(p["link_norm"]) + ".manifest.json")
+    out["link_gu"] = Path(p["link_gu"])
+    out["node_jur"] = Path(p["node_jur"])
+    out["node_admin"] = Path(p["node_admin"])
+    out["center_coords"] = Path(p["center_coords"])
+    out["center_rename"] = Path(data_cfg["features_v3"]["center_rename"])
+    out["route_features_yaml"] = Path(seal)
+    out["routing_yaml"] = Path("configs/routing.yaml")
+    graph_dir = Path(load_yaml_file("configs/routing.yaml")["road"]["graph_dir"])
+    for n in ("edges.parquet", "nodes.parquet", "edge_geom.npz", "meta.json"):
+        out[f"road_{n.split('.')[0]}"] = graph_dir / n
+    return out
+
+
+def load_yaml_file(path: str | Path) -> dict:
+    """YAML 설정 파일을 읽는다."""
+    return yaml.safe_load(Path(path).read_text("utf-8"))
+
+
 def data_hash_paths(data_cfg: dict, splits_dir: str) -> dict[str, Path]:
-    """동결 대상 입력 파일: 분할 3개, 평소 속도·정체 원자료, 강수, 활동량 이벤트, 공휴일, 데이터·튜닝·피처·단계 설정."""
+    """동결 대상 입력 파일: 분할 3개, 평소 속도·정체 원자료, 강수, 활동량 이벤트, 공휴일, 데이터·튜닝·피처·단계 설정, 경로 피처 봉인 대상."""
     sd = Path(splits_dir)
     return {
+        **route_hash_paths(data_cfg, splits_dir),
         "train": sd / "train.parquet",
         "valid": sd / "valid.parquet",
         "calib": sd / "calib.parquet",

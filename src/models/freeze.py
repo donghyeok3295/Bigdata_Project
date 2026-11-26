@@ -17,11 +17,27 @@ log = logging.getLogger(__name__)
 BASELINES = ["simple", "b0"]
 
 
+def dist_modes_of(model: str) -> list[str]:
+    """모델 설정(configs/models/{model}.yaml)의 dist_modes. 설정 파일이 없으면 두 설정 모두."""
+    path = Path("configs/models") / f"{model}.yaml"
+    if path.exists():
+        return list(load_yaml(str(path))["dist_modes"])
+    return ["plus", "minus"]
+
+
 def expected_runs(stages_cfg: dict) -> dict[str, list[str]]:
-    """동결에 반드시 있어야 할 {모델: [거리]}: 두 계열 7단계 D±, simple·b0 D+."""
-    out = {m: ["plus", "minus"] for fam in stages_cfg["families"].values() for m in fam.values()}
+    """동결에 반드시 있어야 할 {모델: [거리]}: 두 계열 단계별 모델은 dist_modes대로(G6는 D+만), simple·b0 D+."""
+    out = {m: dist_modes_of(m) for fam in stages_cfg["families"].values() for m in fam.values()}
     out.update({m: ["plus"] for m in BASELINES})
     return out
+
+
+def check_families(runs: dict[str, dict[str, str]], stages_cfg: dict, splits_dir: str) -> None:
+    """계열·거리별로 비교할 run이 같은 분할·시행 횟수·탐색 공간인지 확인한다. D+ 전용 모델(G6)은 D−에서 빠진다."""
+    for family in stages_cfg["families"].values():
+        for d in ("plus", "minus"):
+            group = {st: Path(runs[m][d]) for st, m in family.items() if d in runs.get(m, {})}
+            check_run_compat(group, splits_dir)
 
 
 def build_manifest(
@@ -42,10 +58,7 @@ def build_manifest(
             if not path:
                 raise ValueError(f"run이 없다: {name} {d}")
             runs.setdefault(name, {})[d] = path
-    for family in stages_cfg["families"].values():
-        for d in ("plus", "minus"):
-            group = {st: Path(runs[m][d]) for st, m in family.items() if m in runs}
-            check_run_compat(group, splits_dir)
+    check_families(runs, stages_cfg, splits_dir)
     data_sha = {k: sha256_file(p) for k, p in data_hash_paths(data_cfg, splits_dir).items()}
     artifacts = {run: artifact_hashes(run) for by_d in runs.values() for run in by_d.values()}
     variant = read_variant(splits_dir)

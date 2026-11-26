@@ -159,3 +159,17 @@ def test_candidate_cache_returns_same(d):
     a = bt.candidates("C", "A", d, 0)
     b = bt.candidates("C", "A", d, 0)
     assert a[0].tolist() == b[0].tolist() and a[1:] == b[1:]
+
+
+def test_with_coord_alias_copies_current_coords():
+    import pandas as pd
+    import pytest
+
+    from src.spatial.backtrack import with_coord_alias
+
+    c = pd.DataFrame({"center_id": ["새"], "center_sgg": ["가구"], "lat": [37.0], "lon": [127.0]})
+    out = with_coord_alias(c, {"옛": "새"})
+    assert out.set_index("center_id").loc["옛", "lat"] == 37.0 and len(out) == 2
+    assert len(with_coord_alias(out, {"옛": "새"})) == 2  # 이미 있으면 덮지 않는다
+    with pytest.raises(ValueError):
+        with_coord_alias(c, {"옛": "없음"})

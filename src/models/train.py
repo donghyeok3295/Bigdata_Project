@@ -19,7 +19,7 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from src.models.baselines import SimpleRateModel
 from src.models.features import load_yaml
 from src.models.metrics import log_loss
-from src.models.splits import fix_categories, load_split, train_categories
+from src.models.splits import ROUTE_COLS, fix_categories, load_split, route_file, train_categories
 
 log = logging.getLogger(__name__)
 
@@ -288,6 +288,11 @@ def train_model(
         "valid_used_for_selection": True,
         **info,
     }
+    if splits_dir and any(c in spec["numeric"] for c in ROUTE_COLS):
+        params["route_sha256"] = {
+            n: hashlib.sha256(route_file(n, splits_dir).read_bytes()).hexdigest()
+            for n in ("train", "valid", "calib")
+        }
     (run_dir / "params.json").write_text(json.dumps(params, ensure_ascii=False, indent=1), "utf-8")
     log.info("train %s %s rows=%d sec=%.1f -> %s", model_cfg["name"], dist, len(train),
              time.time() - t0, run_dir)  # fmt: skip

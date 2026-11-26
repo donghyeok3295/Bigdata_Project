@@ -134,7 +134,11 @@ def synth_data_cfg(tmp_path: Path) -> dict:
             "work": str(tmp_path / "work"),
             "results": str(tmp_path / "results"),
         },
-        "final": {**DATA["final"], "manifest": str(tmp_path / "freeze_v1.yaml")},
+        "final": {
+            **DATA["final"],
+            "manifest": str(tmp_path / "freeze_v1.yaml"),
+            "route_seal": None,  # 합성 입력에는 경로 피처 파일이 없다(봉인 대상은 test_route_models에서 따로 본다)
+        },
     }
 
 

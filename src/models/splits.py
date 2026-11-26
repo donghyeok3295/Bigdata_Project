@@ -4,9 +4,12 @@ from pathlib import Path
 
 import pandas as pd
 
+from src.models.features import load_yaml
+
 log = logging.getLogger(__name__)
 
 NAMES = ("train", "valid", "calib", "test")
+ROUTE_COLS = ["route_eta_min", "route_eta_spread", "route_missing"]
 
 
 def variant_name(split_years: dict, calib_months: tuple[int, int]) -> str:
@@ -74,10 +77,48 @@ def fix_categories(df: pd.DataFrame, categories: dict[str, list]) -> pd.DataFram
     return out
 
 
-def load_split(name: str, splits_dir: str, final_eval: bool = False) -> pd.DataFrame:
-    """분할 parquet을 읽는다. test는 final_eval=True일 때만 연다."""
+def route_file(name: str, splits_dir: str, route_dir: str | None = None) -> Path | None:
+    """경로 피처 파일 위치. v3 분할이고 파일이 있을 때만 경로를 돌려주고, 그 밖에는 None."""
+    variant = read_variant(splits_dir)
+    if variant.get("feature_set") != "v3":
+        return None
+    root = route_dir or load_yaml("configs/data.yaml")["features_v3"].get("route_dir")
+    if not root:
+        return None
+    path = Path(root) / variant["name"] / f"{name}.parquet"
+    return path if path.exists() else None
+
+
+def join_route(df: pd.DataFrame, route: pd.DataFrame, source: str = "") -> pd.DataFrame:
+    """분할 표에 경로 피처 3열을 call_id로 1:1 left join한다. 행 수·순서·기존 열이 바뀌거나 call_id가 어긋나면 ValueError."""
+    clash = [c for c in ROUTE_COLS if c in df.columns]
+    if clash:
+        raise ValueError(f"분할 표에 이미 경로 열이 있다: {clash}")
+    if not route["call_id"].is_unique:
+        raise ValueError(f"{source}: 경로 파일의 call_id가 고유하지 않다")
+    if len(route) != len(df):
+        raise ValueError(f"{source}: 경로 파일 행 수 {len(route)} != 분할 행 수 {len(df)}")
+    out = df.merge(route[["call_id", *ROUTE_COLS]], on="call_id", how="left", validate="one_to_one")
+    if len(out) != len(df) or not (out["call_id"].to_numpy() == df["call_id"].to_numpy()).all():
+        raise ValueError(f"{source}: 붙인 뒤 행 수·순서가 달라졌다")
+    if out["route_missing"].isna().any():
+        raise ValueError(f"{source}: 분할의 call_id가 경로 파일에 없다")
+    if not out[list(df.columns)].equals(df):
+        raise ValueError(f"{source}: 붙인 뒤 기존 열이 바뀌었다")
+    out["route_missing"] = out["route_missing"].astype("int8")
+    return out
+
+
+def load_split(
+    name: str, splits_dir: str, final_eval: bool = False, route_dir: str | None = None
+) -> pd.DataFrame:
+    """분할 parquet을 읽는다. test는 final_eval=True일 때만 연다. v3 분할은 경로 피처 파일이 있으면 붙인다."""
     if name not in NAMES:
         raise ValueError(f"알 수 없는 분할: {name}")
     if name == "test" and not final_eval:
         raise ValueError("시험 구간은 --final-eval에서만 열 수 있다")
-    return pd.read_parquet(Path(splits_dir) / f"{name}.parquet")
+    df = pd.read_parquet(Path(splits_dir) / f"{name}.parquet")
+    path = route_file(name, splits_dir, route_dir)
+    if path is None:
+        return df
+    return join_route(df, pd.read_parquet(path), str(path))

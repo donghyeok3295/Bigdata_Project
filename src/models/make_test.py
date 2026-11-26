@@ -2,6 +2,7 @@ import argparse
 import logging
 import time
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pandas as pd
 
@@ -17,6 +18,9 @@ from src.models.features import (
 from src.models.final_guard import check_ready_for_final, mark_stage_done
 from src.models.make_splits import read_export
 from src.stream.activity import ActivityIndex
+
+if TYPE_CHECKING:
+    from src.spatial.route_eta import RouteEta
 
 log = logging.getLogger(__name__)
 
@@ -78,6 +82,41 @@ def load_test_sources(data_cfg: dict, center_rename: dict[str, str] | None = Non
     return sources
 
 
+def write_test_route(
+    df: pd.DataFrame, data_cfg: dict, splits_dir: str, eta: "RouteEta | None" = None
+) -> Path:
+    """시험 분할의 경로 피처를 학습과 같은 RouteEta.features_batch로 만들어 {route_dir}/{변형}/test.parquet에 쓴다(동결 후 1회).
+
+    입력 열은 화이트리스트(call_id, dclr_ts, center_id, sgg, dist_km, out_of_jur)뿐이고 라벨 열은 넘기지 않는다.
+    """
+    from src.spatial.route_eta import FEATURE_COLS, RouteEta, route_keys
+
+    out_dir = Path(data_cfg["features_v3"]["route_dir"]) / Path(splits_dir).name
+    out = out_dir / "test.parquet"
+    if out.exists():
+        raise RuntimeError(f"{out}가 이미 있다. 시험 경로 피처는 한 번만 만든다")
+    eta = eta or RouteEta.load(final_eval=True)
+    cols = list(load_yaml("configs/route_features.yaml")["route"]["inputs"])
+    rows = df[cols].reset_index(drop=True)
+    # 1월 초 신고는 전년 12월 24시 bin을 쓰므로 원천이 담당할 연도는 route_key 기준이다
+    years = route_keys(rows["dclr_ts"], eta.holidays)["date_b"].dt.year.unique()
+    src = eta.default_source(range(int(years.min()), int(years.max()) + 1))
+    feat, diag = eta.features_batch(rows.drop(columns=["call_id"]), src)
+    res = pd.DataFrame({"call_id": rows["call_id"].to_numpy()})
+    for c in FEATURE_COLS:
+        res[c] = feat[c].to_numpy()
+    res["route_missing"] = res["route_missing"].astype("int8")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    res.to_parquet(out, index=False)
+    diag.assign(call_id=res["call_id"].to_numpy()).to_parquet(
+        out_dir / "diag_test.parquet", index=False
+    )
+    log.info(
+        "test route rows=%d missing=%.4f -> %s", len(res), float(res["route_missing"].mean()), out
+    )
+    return out
+
+
 def make_test(data_cfg: dict, feat_cfg: dict, manifest_path: str | Path | None = None) -> Path:
     """동결 확인 후 2025 기본 표 → 안전센터 → 동적 피처를 붙여 {splits_dir}/test.parquet를 만든다."""
     manifest = check_ready_for_final(data_cfg, manifest_path)
@@ -100,6 +139,10 @@ def make_test(data_cfg: dict, feat_cfg: dict, manifest_path: str | Path | None =
     train_cols = list(pd.read_parquet(Path(manifest["splits_dir"]) / "calib.parquet").columns)
     if list(df.columns) != train_cols:
         raise ValueError(f"열 구성이 calib과 다르다: {list(df.columns)} != {train_cols}")
+    if v3 and (data_cfg.get("final") or {}).get("route_seal"):
+        write_test_route(
+            df, data_cfg, manifest["splits_dir"]
+        )  # 실패하면 test.parquet를 쓰지 않아 다시 실행할 수 있다
     df.to_parquet(out, index=False)
     mark_stage_done(data_cfg, "make_test", {"rows": len(df), "path": str(out)})
     log.info("make_test rows in=%d out=%d sec=%.1f -> %s", len(raw), len(df), time.time() - t0, out)

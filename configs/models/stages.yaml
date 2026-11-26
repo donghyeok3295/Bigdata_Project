@@ -1,5 +1,5 @@
 service_model: {model: lr_g5g, dist: plus}  # 모든 모드(D-027 결과 2번). 실시간 gu_open_ctr는 상황실 입력(기본 평소값). 시험 결과를 보고 고르지 않는다
-order: [g0, r, g1, g2a, g2b, g3, g4, g5, g5g]
+order: [g0, r, g1, g2a, g2b, g3, g4, g5, g5g, g6]
 compare:
   - [r, g0]
   - [g1, r]
@@ -9,12 +9,14 @@ compare:
   - [g4, g2b]
   - [g5, g4]
   - [g5g, g5]  # D-027
+  - [g6, g5g]  # D-026 3번·D-027 3번: 주 비교(D+ 전용)
 supplementary:
   - [g4, g3]
   - [g4, g0]
+  - [g6, g0]  # D-026 5번 보조 비교(D+ 전용)
 families:
-  lgb: {g0: g0, r: r, g1: g1, g2a: g2a, g2b: g2b, g3: g3, g4: g4, g5: g5, g5g: g5g}
-  lr: {g0: lr, r: lr_r, g1: lr_g1, g2a: lr_g2a, g2b: lr_g2b, g3: lr_g3, g4: lr_g4, g5: lr_g5, g5g: lr_g5g}
+  lgb: {g0: g0, r: r, g1: g1, g2a: g2a, g2b: g2b, g3: g3, g4: g4, g5: g5, g5g: g5g, g6: g6}  # g6는 D+ 전용(dist_modes)
+  lr: {g0: lr, r: lr_r, g1: lr_g1, g2a: lr_g2a, g2b: lr_g2b, g3: lr_g3, g4: lr_g4, g5: lr_g5, g5g: lr_g5g, g6: lr_g6}
 bootstrap: {n_boot: 1000, seed: 42, blocks: [day, week], week_days: 7}
 delta_file: delta.csv
 stage_runs_file: stage_runs_{variant}_{set_id}.json
