@@ -1,0 +1,6 @@
+name: g5g
+kind: lgb
+dist_modes: [plus, minus]
+features_from: base_features
+# D-027: G5 + 관내 센터 출동 중 기록 수(v3 분할 전용)
+extra_numeric: [rain_3h_mm, city_calls_60, sgg_calls_60, sgg_dspt_60, center_dspt_60, cong_idx, cong_missing, open_dspt_at_t, gu_open_ctr]

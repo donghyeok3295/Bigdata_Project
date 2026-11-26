@@ -51,6 +51,17 @@ EXTRA = {
         "cong_missing",
         "open_dspt_at_t",
     ],
+    "g5g": [
+        "rain_3h_mm",
+        "city_calls_60",
+        "sgg_calls_60",
+        "sgg_dspt_60",
+        "center_dspt_60",
+        "cong_idx",
+        "cong_missing",
+        "open_dspt_at_t",
+        "gu_open_ctr",
+    ],
 }
 
 
@@ -90,6 +101,7 @@ def test_stage_pairs_and_shared_settings():
         ["g3", "g1"],
         ["g4", "g2b"],
         ["g5", "g4"],
+        ["g5g", "g5"],
     ]
     assert STAGES["supplementary"] == [["g4", "g3"], ["g4", "g0"]]
     assert STAGES["bootstrap"] == {

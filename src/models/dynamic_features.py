@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pyarrow.dataset as pa_ds
 
-from src.models.features import load_holidays
+from src.models.features import apply_center_rename, load_holidays
 from src.stream.activity import LAYERS, OPEN_COL, ActivityIndex, gap_overlap
 from src.traffic.congestion import attach_cong_idx
 from src.weather.asos import attach_rain
@@ -16,6 +16,7 @@ log = logging.getLogger(__name__)
 TS_FORMAT = "%Y-%m-%d %H:%M:%S"
 NS_PER_MIN = 60 * 10**9
 NEW_COLUMNS = ["rain_3h_mm", "rain_3h_missing", *LAYERS, "cong_idx", "cong_missing", OPEN_COL]
+GU_OPEN_COL = "gu_open_ctr"  # v3 전용 마지막 열(D-027)
 
 
 def _to_ns(ts: pd.Series) -> np.ndarray:
@@ -92,6 +93,40 @@ def open_dspt_for_rows(index: ActivityIndex, ts: pd.Series, center_id: pd.Series
     return pd.Series(out, index=ts.index, name=OPEN_COL)
 
 
+def gu_open_for_rows(
+    index: ActivityIndex, ts: pd.Series, sgg: pd.Series, center_sgg: dict[str, str]
+) -> pd.Series:
+    """신고 구에 소재한 안전센터들의 dspt < t < cbk 유효 기록 수(D-027). 구 키를 모르면 0, 최근 12시간 창이 누락 구간과 겹치면 NaN."""
+    hi = _to_ns(ts)
+    if index.open_start is None:
+        log.warning("복귀 시각(cbk_ts)이 없는 events: %s 전부 NaN", GU_OPEN_COL)
+        return pd.Series(np.nan, index=ts.index, name=GU_OPEN_COL)
+    starts: dict[str, list[np.ndarray]] = {}
+    ends: dict[str, list[np.ndarray]] = {}
+    for center, s in index.open_start.items():
+        gu = center_sgg.get(center)
+        if gu is None:
+            continue
+        starts.setdefault(gu, []).append(s)
+        ends.setdefault(gu, []).append(index.open_end[center])
+    out = np.zeros(len(hi), dtype="float64")
+    keys = sgg.reset_index(drop=True)
+    codes, uniques = pd.factorize(keys)
+    rows_of = pd.Series(np.arange(len(keys))).groupby(codes).indices
+    for code, gu in enumerate(uniques):
+        rows = rows_of.get(code)
+        if gu not in starts or rows is None:
+            continue
+        s = np.sort(np.concatenate(starts[gu]))
+        e = np.sort(np.concatenate(ends[gu]))
+        out[rows] = np.searchsorted(s, hi[rows], side="left") - np.searchsorted(
+            e, hi[rows], side="right"
+        )
+    gap = gap_overlap(hi - index.open_window_ns, hi, index.gaps)
+    out[gap] = np.nan
+    return pd.Series(out, index=ts.index, name=GU_OPEN_COL)
+
+
 def attach_rain_features(
     df: pd.DataFrame, weather: pd.DataFrame, weather_cfg: dict, ts_col: str = "dclr_ts"
 ) -> pd.DataFrame:
@@ -157,10 +192,13 @@ def add_dynamic_features(
         float(feat_cfg["cong_night_fill"]),
     )
     open_dspt = open_dspt_for_rows(index, ts, base["center_id"])
-    out = pd.concat([base, rain, act, cong, open_dspt], axis=1)
+    parts = [base, rain, act, cong, open_dspt]
+    if sources.get("center_sgg"):
+        parts.append(gu_open_for_rows(index, ts, base["sgg"], sources["center_sgg"]))
+    out = pd.concat(parts, axis=1)
     assert len(out) == len(base), "행 수가 바뀌었다"
     assert out["call_id"].equals(base["call_id"]), "call_id 순서가 바뀌었다"
-    for col in NEW_COLUMNS:
+    for col in [c for c in [*NEW_COLUMNS, GU_OPEN_COL] if c in out]:
         log.info(
             "dynamic %-16s null_rate=%.4f mean=%.4f",
             col,
@@ -171,8 +209,11 @@ def add_dynamic_features(
     return out
 
 
-def load_dynamic_sources(data_cfg: dict) -> dict:
-    """이벤트·강수·속도·공휴일을 읽는다. 시험 연도 이후는 항상 읽지 않는다(규칙 3). 2025는 make_test가 별도 파일로 잇는다."""
+def load_dynamic_sources(data_cfg: dict, center_rename: dict[str, str] | None = None) -> dict:
+    """이벤트·강수·속도·공휴일을 읽는다. 시험 연도 이후는 항상 읽지 않는다(규칙 3). 2025는 make_test가 별도 파일로 잇는다.
+
+    center_rename이 있으면 이벤트의 center_id도 같은 매핑으로 바꿔 센터 층 활동량·복귀 전 출동기록이 이어지게 한다(D-026 2번).
+    """
     v2 = data_cfg["features_v2"]
     cutoff = pd.Timestamp(year=data_cfg["split_years"]["test"][0], month=1, day=1)
 
@@ -188,6 +229,8 @@ def load_dynamic_sources(data_cfg: dict) -> dict:
         cutoff.strftime(TS_FORMAT),
         [c for c in wanted if c in present],
     )
+    if center_rename:
+        events = apply_center_rename(events, center_rename)
     weather = read(data_cfg["weather"]["out"], "ts", cutoff)
     hist = read(data_cfg["ref"]["speed_hist"], "date", cutoff.date())
     norm = pd.read_parquet(data_cfg["ref"]["speed_norm"])
