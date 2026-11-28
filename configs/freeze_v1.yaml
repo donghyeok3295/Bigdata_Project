@@ -1,0 +1,582 @@
+freeze_version: v1
+created_at: '2026-11-28T20:56:55'
+freeze_tag: freeze-v1
+splits_dir: data/splits_v3/train2019-2022_calib1-12
+feature_set: v3
+variant: train2019-2022_calib1-12
+service_model:
+  model: lr_g6
+  dist: plus
+runs:
+  g0:
+    plus: models\g0\dplus\20261125_195615
+    minus: models\g0\dminus\20261125_195615
+  r:
+    plus: models\r\dplus\20261125_195615
+    minus: models\r\dminus\20261125_195615
+  g1:
+    plus: models\g1\dplus\20261125_195615
+    minus: models\g1\dminus\20261125_195615
+  g2a:
+    plus: models\g2a\dplus\20261125_195615
+    minus: models\g2a\dminus\20261125_195615
+  g2b:
+    plus: models\g2b\dplus\20261125_195615
+    minus: models\g2b\dminus\20261125_195615
+  g3:
+    plus: models\g3\dplus\20261125_195615
+    minus: models\g3\dminus\20261125_195615
+  g4:
+    plus: models\g4\dplus\20261125_195615
+    minus: models\g4\dminus\20261125_195615
+  g5:
+    plus: models\g5\dplus\20261125_195615
+    minus: models\g5\dminus\20261125_195615
+  g5g:
+    plus: models\g5g\dplus\20261125_195615
+    minus: models\g5g\dminus\20261125_195615
+  g6:
+    plus: models\g6\dplus\20261126_213831
+  lr:
+    plus: models\lr\dplus\20261125_195615
+    minus: models\lr\dminus\20261125_195615
+  lr_r:
+    plus: models\lr_r\dplus\20261125_195615
+    minus: models\lr_r\dminus\20261125_195615
+  lr_g1:
+    plus: models\lr_g1\dplus\20261125_195615
+    minus: models\lr_g1\dminus\20261125_195615
+  lr_g2a:
+    plus: models\lr_g2a\dplus\20261125_195615
+    minus: models\lr_g2a\dminus\20261125_195615
+  lr_g2b:
+    plus: models\lr_g2b\dplus\20261125_195615
+    minus: models\lr_g2b\dminus\20261125_195615
+  lr_g3:
+    plus: models\lr_g3\dplus\20261125_195615
+    minus: models\lr_g3\dminus\20261125_195615
+  lr_g4:
+    plus: models\lr_g4\dplus\20261125_195615
+    minus: models\lr_g4\dminus\20261125_195615
+  lr_g5:
+    plus: models\lr_g5\dplus\20261125_195615
+    minus: models\lr_g5\dminus\20261125_195615
+  lr_g5g:
+    plus: models\lr_g5g\dplus\20261125_195615
+    minus: models\lr_g5g\dminus\20261125_195615
+  lr_g6:
+    plus: models\lr_g6\dplus\20261126_213831
+  simple:
+    plus: models\simple\dplus\20261125_210916
+  b0:
+    plus: models\b0\dplus\20261125_210916
+search:
+  g0:
+    kind: lgb
+    n_trials: 20
+    seed: 42
+    space_hash: 798f551135872ebfc0fcd193538a447fc9a4176e05b02d32abdeccd1d872e036
+  r:
+    kind: lgb
+    n_trials: 20
+    seed: 42
+    space_hash: 798f551135872ebfc0fcd193538a447fc9a4176e05b02d32abdeccd1d872e036
+  g1:
+    kind: lgb
+    n_trials: 20
+    seed: 42
+    space_hash: 798f551135872ebfc0fcd193538a447fc9a4176e05b02d32abdeccd1d872e036
+  g2a:
+    kind: lgb
+    n_trials: 20
+    seed: 42
+    space_hash: 798f551135872ebfc0fcd193538a447fc9a4176e05b02d32abdeccd1d872e036
+  g2b:
+    kind: lgb
+    n_trials: 20
+    seed: 42
+    space_hash: 798f551135872ebfc0fcd193538a447fc9a4176e05b02d32abdeccd1d872e036
+  g3:
+    kind: lgb
+    n_trials: 20
+    seed: 42
+    space_hash: 798f551135872ebfc0fcd193538a447fc9a4176e05b02d32abdeccd1d872e036
+  g4:
+    kind: lgb
+    n_trials: 20
+    seed: 42
+    space_hash: 798f551135872ebfc0fcd193538a447fc9a4176e05b02d32abdeccd1d872e036
+  g5:
+    kind: lgb
+    n_trials: 20
+    seed: 42
+    space_hash: 798f551135872ebfc0fcd193538a447fc9a4176e05b02d32abdeccd1d872e036
+  g5g:
+    kind: lgb
+    n_trials: 20
+    seed: 42
+    space_hash: 798f551135872ebfc0fcd193538a447fc9a4176e05b02d32abdeccd1d872e036
+  g6:
+    kind: lgb
+    n_trials: 20
+    seed: 42
+    space_hash: 798f551135872ebfc0fcd193538a447fc9a4176e05b02d32abdeccd1d872e036
+  lr:
+    kind: lr
+    n_trials: 8
+    seed: 42
+    space_hash: 7df8dcdc6b6312284c24f6a30ac06fc2ec676a2e4001e245d97e4d0d701585f5
+  lr_r:
+    kind: lr
+    n_trials: 8
+    seed: 42
+    space_hash: 7df8dcdc6b6312284c24f6a30ac06fc2ec676a2e4001e245d97e4d0d701585f5
+  lr_g1:
+    kind: lr
+    n_trials: 8
+    seed: 42
+    space_hash: 7df8dcdc6b6312284c24f6a30ac06fc2ec676a2e4001e245d97e4d0d701585f5
+  lr_g2a:
+    kind: lr
+    n_trials: 8
+    seed: 42
+    space_hash: 7df8dcdc6b6312284c24f6a30ac06fc2ec676a2e4001e245d97e4d0d701585f5
+  lr_g2b:
+    kind: lr
+    n_trials: 8
+    seed: 42
+    space_hash: 7df8dcdc6b6312284c24f6a30ac06fc2ec676a2e4001e245d97e4d0d701585f5
+  lr_g3:
+    kind: lr
+    n_trials: 8
+    seed: 42
+    space_hash: 7df8dcdc6b6312284c24f6a30ac06fc2ec676a2e4001e245d97e4d0d701585f5
+  lr_g4:
+    kind: lr
+    n_trials: 8
+    seed: 42
+    space_hash: 7df8dcdc6b6312284c24f6a30ac06fc2ec676a2e4001e245d97e4d0d701585f5
+  lr_g5:
+    kind: lr
+    n_trials: 8
+    seed: 42
+    space_hash: 7df8dcdc6b6312284c24f6a30ac06fc2ec676a2e4001e245d97e4d0d701585f5
+  lr_g5g:
+    kind: lr
+    n_trials: 8
+    seed: 42
+    space_hash: 7df8dcdc6b6312284c24f6a30ac06fc2ec676a2e4001e245d97e4d0d701585f5
+  lr_g6:
+    kind: lr
+    n_trials: 8
+    seed: 42
+    space_hash: 7df8dcdc6b6312284c24f6a30ac06fc2ec676a2e4001e245d97e4d0d701585f5
+  simple:
+    kind: simple
+    n_trials: 0
+    seed: 42
+    space_hash: 7ed2e5daec58f9c872c16dc8cf34a74223a152c3bf7ce4ac5421609a8a1d1dc8
+  b0:
+    kind: lr
+    n_trials: 8
+    seed: 42
+    space_hash: 7df8dcdc6b6312284c24f6a30ac06fc2ec676a2e4001e245d97e4d0d701585f5
+bootstrap:
+  n_boot: 1000
+  seed: 42
+  blocks:
+  - day
+  - week
+  week_days: 7
+compare:
+  main:
+  - - r
+    - g0
+  - - g1
+    - r
+  - - g2a
+    - g1
+  - - g2b
+    - g2a
+  - - g3
+    - g1
+  - - g4
+    - g2b
+  - - g5
+    - g4
+  - - g5g
+    - g5
+  - - g6
+    - g5g
+  supplementary:
+  - - g4
+    - g3
+  - - g4
+    - g0
+  - - g6
+    - g0
+tuning_yaml_sha256: 87cbdebd45f2131056bb787157d9d250819458a4d3d1d96dc135c49ae6978a37
+calibration:
+  fit_from: '2024-02-01'
+  clip_eps: 0.001
+calib_n:
+  models\g0\dplus\20261125_195615:
+    n: 481847
+    fit_from: '2024-02-01'
+  models\g0\dminus\20261125_195615:
+    n: 481847
+    fit_from: '2024-02-01'
+  models\r\dplus\20261125_195615:
+    n: 481847
+    fit_from: '2024-02-01'
+  models\r\dminus\20261125_195615:
+    n: 481847
+    fit_from: '2024-02-01'
+  models\g1\dplus\20261125_195615:
+    n: 481847
+    fit_from: '2024-02-01'
+  models\g1\dminus\20261125_195615:
+    n: 481847
+    fit_from: '2024-02-01'
+  models\g2a\dplus\20261125_195615:
+    n: 481847
+    fit_from: '2024-02-01'
+  models\g2a\dminus\20261125_195615:
+    n: 481847
+    fit_from: '2024-02-01'
+  models\g2b\dplus\20261125_195615:
+    n: 481847
+    fit_from: '2024-02-01'
+  models\g2b\dminus\20261125_195615:
+    n: 481847
+    fit_from: '2024-02-01'
+  models\g3\dplus\20261125_195615:
+    n: 481847
+    fit_from: '2024-02-01'
+  models\g3\dminus\20261125_195615:
+    n: 481847
+    fit_from: '2024-02-01'
+  models\g4\dplus\20261125_195615:
+    n: 481847
+    fit_from: '2024-02-01'
+  models\g4\dminus\20261125_195615:
+    n: 481847
+    fit_from: '2024-02-01'
+  models\g5\dplus\20261125_195615:
+    n: 481847
+    fit_from: '2024-02-01'
+  models\g5\dminus\20261125_195615:
+    n: 481847
+    fit_from: '2024-02-01'
+  models\g5g\dplus\20261125_195615:
+    n: 481847
+    fit_from: '2024-02-01'
+  models\g5g\dminus\20261125_195615:
+    n: 481847
+    fit_from: '2024-02-01'
+  models\g6\dplus\20261126_213831:
+    n: 481847
+    fit_from: '2024-02-01'
+  models\lr\dplus\20261125_195615:
+    n: 481847
+    fit_from: '2024-02-01'
+  models\lr\dminus\20261125_195615:
+    n: 481847
+    fit_from: '2024-02-01'
+  models\lr_r\dplus\20261125_195615:
+    n: 481847
+    fit_from: '2024-02-01'
+  models\lr_r\dminus\20261125_195615:
+    n: 481847
+    fit_from: '2024-02-01'
+  models\lr_g1\dplus\20261125_195615:
+    n: 481847
+    fit_from: '2024-02-01'
+  models\lr_g1\dminus\20261125_195615:
+    n: 481847
+    fit_from: '2024-02-01'
+  models\lr_g2a\dplus\20261125_195615:
+    n: 481847
+    fit_from: '2024-02-01'
+  models\lr_g2a\dminus\20261125_195615:
+    n: 481847
+    fit_from: '2024-02-01'
+  models\lr_g2b\dplus\20261125_195615:
+    n: 481847
+    fit_from: '2024-02-01'
+  models\lr_g2b\dminus\20261125_195615:
+    n: 481847
+    fit_from: '2024-02-01'
+  models\lr_g3\dplus\20261125_195615:
+    n: 481847
+    fit_from: '2024-02-01'
+  models\lr_g3\dminus\20261125_195615:
+    n: 481847
+    fit_from: '2024-02-01'
+  models\lr_g4\dplus\20261125_195615:
+    n: 481847
+    fit_from: '2024-02-01'
+  models\lr_g4\dminus\20261125_195615:
+    n: 481847
+    fit_from: '2024-02-01'
+  models\lr_g5\dplus\20261125_195615:
+    n: 481847
+    fit_from: '2024-02-01'
+  models\lr_g5\dminus\20261125_195615:
+    n: 481847
+    fit_from: '2024-02-01'
+  models\lr_g5g\dplus\20261125_195615:
+    n: 481847
+    fit_from: '2024-02-01'
+  models\lr_g5g\dminus\20261125_195615:
+    n: 481847
+    fit_from: '2024-02-01'
+  models\lr_g6\dplus\20261126_213831:
+    n: 481847
+    fit_from: '2024-02-01'
+  models\simple\dplus\20261125_210916:
+    n: 481847
+    fit_from: '2024-02-01'
+  models\b0\dplus\20261125_210916:
+    n: 481847
+    fit_from: '2024-02-01'
+tuning:
+  n_trials: 20
+  seed: 42
+data_sha256:
+  route_train: 7574e7a699838bb71eb6456707d12f357e32d01ce9b52a6aa1735fe4bfe4cef1
+  route_valid: a3bcfb6997c1e89fe3bb2024174b59d533df45589cd0006e997b66428e6d799a
+  route_calib: 9e0c47d3f860320b1b9541fb2b4de18c071b12a72ad7b8beb383ce67cf529a09
+  route_manifest: 3612cf8c04688715e36278d54b7b88f7924452cf71967de662b6f05d42041228
+  linkmatch: 3b2f81273de6bd7cfb5794ce64630cb025df13a1dd1b3f397ee828451f6bc204
+  link_norm: 3780d647e5fa278bf3ae1219a96106668d33b6b411e7a5025b7c6d7f6a9f1657
+  link_norm_manifest: 380e7c736c6e788b71b6a99dc3712d5f62eda1370b14ae188c4fae6d8bcb04f8
+  link_gu: 88674bbef0e5863a0debcad595c4590f9a29930c883b397fd6b18aeb9cef525e
+  node_jur: fd9f6f7931f607333953679536d6110b7edfafadffcb2d84bfde7ace70af3c1c
+  node_admin: c378ae108d94af27f5a58cb734682fc9a5b57dd9c13c616a8674ffdd551b87b7
+  center_coords: e3d0031a18d54df7a0deb0772f7ab6d13f3e09fc7388f2de212391d63b94b7c8
+  center_rename: 56ad08c44d20fd9233b98112bd143f039f5eef55a292fb946d05cbda785b81fb
+  route_features_yaml: b5268368e02ec5a6c66cf6f4d9c9791c416d8abb52b48a51e356c6e3ab64e859
+  routing_yaml: 970c41866e6b1a8519ac1722baad4697500662a336796eeae2ac30a86444db51
+  road_edges: 58ad9e5fe7d2ba8abba125f7e0c11c55c0f7b61d1ce597c29b70adbbfd881676
+  road_nodes: 302f19abca6f93dd7ab0360ea4d936f9cc0821beb642b0bc262c641512f8a807
+  road_edge_geom: c090b91cb94393e9c7116cc935ce4d64e88b4d05bcce4e4381784623b981f4b6
+  road_meta: 61bb3bbc753c595ce23fca3c2ea870363ec575d5bdd5e516db3a55a2eb447e1c
+  train: dd05bf77d1d6ac763739cc838d0ed0bd8da47e46b69ca88931d5aeef23ffdd5e
+  valid: 65a50eed41f2d97f21a72d0fcd5a4f2eabb0b7ca75fbfe08be6fe9a3ebea2b86
+  calib: 799b2cc499f7535cb0ab113347d810fde6f3e1f088a5a679fd1e7c317e7647eb
+  speed_norm: e1cb9ab9c028d3c7668672a4a1db895fcabb43a41b065f34a94f26ecf8899707
+  speed_hist: 9925f840dad8023488eff9e0498f62ff1c3964587bd3ed85f4040bfa5e4d29b5
+  weather: 56b8d3cef096a4cae1c9332be9b5648509e9d8f93395d9d92298e0f5baab6f05
+  events: cba9dddb20d3c4125de67cd375b4552598ae63c7dd5e059fb22b0c26bb05d310
+  holidays: 19b6c1dd1e403c420a4ba631a75e016777b93b0c192a1b57e8dbe25493d2f79c
+  data_yaml: 39b50a6b7deced4f44b51d1fe99873e9e4079f8e1bfc127d8d6163974f4cb0fd
+  tuning_yaml: 87cbdebd45f2131056bb787157d9d250819458a4d3d1d96dc135c49ae6978a37
+  features_yaml: 2616cd2600c0c4032566aff025975f71ac398218e13cda09b5d7eade382c5b2f
+  stages_yaml: dc0fbe78bcc791e4aa53e842bf40c647c971055e354942065fbcd6b62e8569ff
+  eval_conditions_yaml: 4f6d2a70c9cbf1a06294d585fd684e33712c600b11bdaa2992195497039541d4
+code:
+  git_head: 1c9c36e8813dd7b9cba196fe0ca369cb40cc3106
+  git_dirty: false
+  code_sha256: 304b9c13118200121cad924aec9dc64a9d5d399e64b2499e6b16f070cb341d41
+artifact_sha256:
+  models\g0\dplus\20261125_195615:
+    model: e5ed6b175840b2d4383f05ef3a88099a840efde4f8fba7d5ec58388155d071ae
+    calibrator: 058f8ea0d89ec439d883cd204d5c09760c894c4787f09d11486444c7a58ae0fc
+    features: 8db3c9402b0cf5892f19693b49145d8eb1b19c0f63a1a7646bcc73e1f621f111
+    threshold: 3ca5601aaf1f6035750956daf1017c837fab259fa2566ea6e52f76e89e5a67bd
+  models\g0\dminus\20261125_195615:
+    model: fa9184cc45ad7bba1922204ffe683693dd97a97b67383c7f03077b8275f22eea
+    calibrator: 2c5b8b8c814f19f3ac0a2361d6b6e2a60071dde69c6183328d920167d3ca1b73
+    features: 393db1f7104c5535341891917406c1df5d148b1cb063b7ea3264753e8ff40c2f
+    threshold: 3690b6644b69905cbec3020758e9c29ba2c2b76ebb26016c37d1bb0945140609
+  models\r\dplus\20261125_195615:
+    model: fa3beee0c6aef9509ee6c21685f7c0fc51678d29c64b75e805be4e8ee79cdb3f
+    calibrator: 62fac3bd67b5f99cc4d33ca62dacaa08736f47fefaa725e1be44a0c7fd85618c
+    features: 84e058dea9859033b9273239928a8df7a4b37f0b72766667095ce5094cf495f8
+    threshold: e4971ae79f148e260a8e6fe30a5df591359e151aebbcb4eba4634cfdfb56ec8e
+  models\r\dminus\20261125_195615:
+    model: 42cc573f571e28512926ef8990f19390dd2fa60e08c92ab516dbdf5487a5bda0
+    calibrator: 0abdf26b1d014ecafdf7f0cc5f996bc718aa4181dd76e1d7d2a6d8c8ba9bb7a9
+    features: 224f9f535a6c78bc8edbbe7c5c4771372488f9974212e4050d0a34b49dae316e
+    threshold: 3c9a733e2550fd5f9616d15699b161ac0dd9965beadbcea4027535532c23cb62
+  models\g1\dplus\20261125_195615:
+    model: 44559b6838d9a1afb2ccd06336c5b2fadc2fe57a7038d775d2d904adeae068ce
+    calibrator: c3585df05894f4e7dc3a0db1de430abf8a0b5f81551e5a1ff6f73da8d2ff54c8
+    features: f1596197e0f4a8279c18e6bbe5aa1945099fbfc37c1351410e9f34a494f92915
+    threshold: e24ce3a14f5a243bb8447ce40020111d38fbd586a4c558d7d19aa5a40914c71f
+  models\g1\dminus\20261125_195615:
+    model: 32e3c8aefa0f5ef9d27c3af902a040d8522dcd65a2e3cd7c9a2a8243bb78ae78
+    calibrator: 5596ef73236f8ba89d156fbb01509878206b8724ca697fe1b211ef95e0d6c918
+    features: 3f60e19525e1d2fac3e90137d8180ab6c99a8fcf8047865222f9ae5f1c37b30e
+    threshold: b0e329aa1e8f070e921c982c6620a1f0c372609dfb82d050156595bc12636ad2
+  models\g2a\dplus\20261125_195615:
+    model: a050345ed46fe50da25618bf34086b4d3a513cb98bf43c623e239c102c82adbe
+    calibrator: ae9279dadc574f99979638f421560dd7c54d9da71e5c7d7317294a78c3054324
+    features: 3087b256abb41c7ccee06e2e76b3bed8b4e31847d7317977ad6508beb2114d30
+    threshold: 24cadfa7782f9c89dcb003b3017fc97e64c5226f032fe86c710a03e6dad8cb41
+  models\g2a\dminus\20261125_195615:
+    model: d5d1360fb69387767310e50ee22059cc8ba0fc8e81ce530151b00fc6e9dbbddd
+    calibrator: a758e733b7ea38268d0e09a68299f71dbefe8be5b16ffda920ac407f48cd4be9
+    features: f29734e8b6bb44c6ee546ebf8f6778919d382400a420ec6125e2a68b418f9109
+    threshold: 79e988aa8134aaf149682ec3c944698910b9edba24dac142997b3095b9febea4
+  models\g2b\dplus\20261125_195615:
+    model: 5b68825873a2343b2bce0f4031177839548d8eda3a377b01bfcafadcb5a82673
+    calibrator: 57dc8a538d6bc30afa0bb1924452e027cdf3d8a85f374de201d31dd13eb9b48f
+    features: 2d433ed38b4b68aa524aa615d1fed5395fcb42c6537d402102e306716e32444a
+    threshold: f788a2f7f8230d4a7654b31900ee4f2b8e74282872f1b7845b418eb4959e799f
+  models\g2b\dminus\20261125_195615:
+    model: 432cec14409f3da58d99e27a1d71ae0fcd5f87c66dcbc407c7dc4f73c1c99bd3
+    calibrator: 2246d44551234a80a540bd53e9d135c08a29f3e0e6e8c3b1bd0d1f23f6178de3
+    features: c0e7277125db30b8d5cf65a4435abc3dd2a56615eecb8e70b43a8b9163dda732
+    threshold: e596712967551bbb3d291bc090cff4e9a734faba2d67ff6c196fd14214ca988d
+  models\g3\dplus\20261125_195615:
+    model: edad94662dc70b047940ae225c387bcc3493f2de81e1ec0dc65a546d2623b1e3
+    calibrator: 873d009a4e059285f8884fba5ecf1ce86f7759d12a98e05b0feb5cc597701aac
+    features: a13f97c29efa4a060892587346d39aff4d02237d7a024282aff40f4c970c23be
+    threshold: 21d1599dd3784c737a0cb0884e22df9980170f3e95355e45424892f4fcf2cf75
+  models\g3\dminus\20261125_195615:
+    model: 590036667bea0fff0cbf3be93646540164925d1ef426ac7502f0f9b3ed2ae4d0
+    calibrator: 7f8f4c50edcca37ce1d8e26f84cbd0dab9eb7b8e5baf5a8efd530f42886f67a3
+    features: 54bc110b286b9101ff054f930b9bd4b630b96d8ae57cb4711be3abf9b22c7fb1
+    threshold: 8a4ccdcf5299801f51c75b89e787edf39ef37b3617c64dec4b4461cb0be643e6
+  models\g4\dplus\20261125_195615:
+    model: 01c34f0359df7142428314e52e6b3041d95cf01483c324253033914b69e05c65
+    calibrator: 98467212d10297e2f34c0e064a5bdab1099a6b11bcd7fe66eb7750f15fde93b7
+    features: c57a355463563b4ba83bcfd463319b08f96b23f05e6dbd98b2490234990f1646
+    threshold: 4e01e3f41ead610c27433b247dc584639b9f23e1f64b917b5104d4c307645fd1
+  models\g4\dminus\20261125_195615:
+    model: a6ed05721e6de8d9f8f6e7033c29ce3bb9b6c1ee1c700fde3985f4a70a12fa09
+    calibrator: c33322b6ad625aa05ee78d8cab44e2cab78f87ad5a41145310c8eb1d74456e2b
+    features: 9a77445decba09f260c877b7eda80c283facd2d076dbff2e252c02ec45539ab2
+    threshold: 9b6a7ed446b2e32a480e94173c4066cabd5618d488a77fea4283157f8245522b
+  models\g5\dplus\20261125_195615:
+    model: 49c17ecbf7c8105c1c4d238bac8851bc42e9f9b53b1e67fb97c85d078697bcb9
+    calibrator: c88dd8a34291122677f5376ec9733cdaab99e3c37dc69151c88fa99aa13c2126
+    features: 0d9d6f84656b4eb16f961b5ca42bfb0088cfa7250406ef69842e304cdf50f115
+    threshold: 3af9c4739e26919f4919a8ef1f2e9f491fb0e3655a351657948a8b4743bd7cd5
+  models\g5\dminus\20261125_195615:
+    model: 29c9f6a759948e13fb40526e3cdb757de822948bdacab33227d0dbec157fe1af
+    calibrator: 7c26c41069ab8afaf098bd59a7177c7f96f903174f02558e02fa9b3afcaea195
+    features: 4ddfc5420b613e979fb674483db0afcc6221e239d011036aeab68e9877b2523a
+    threshold: e073d455293897d08030566ab93986450f65db326526580627e4f06ccfb1cf86
+  models\g5g\dplus\20261125_195615:
+    model: 6bda487c9e94b21e4fe662eeb17d71721f990ec9bf18b09d7eacde9c5172512e
+    calibrator: 5917949a756f5b3076dc31144b185d781967b7633c93f2fab4c8560bd1d16b37
+    features: afe4843d30efe2ebc5c0131a1fe3da54635623b6d6946433719dcf9323b22a45
+    threshold: 5381363a1eaf6b24a30e6eb4e1a4857e50f8c7b7ba9efbe688b97ac8981c7b84
+  models\g5g\dminus\20261125_195615:
+    model: 17b60aee2d85d81734914ff1aaddfe4554d9b2933f82972bfd3b378fe4eee100
+    calibrator: b3ca2ea8658ab7f2f6d8c75aa922c1778d8c257d3e45e95900168dc0fcc23388
+    features: 25a95cf33d78cabaac44de1bc3640ba90ed5bcc23d08f21e91bfc3b92b229ae4
+    threshold: aa599e2dbead493fd16003d1e85316d1f1f982c0a3e62ea770454f2bf6658541
+  models\g6\dplus\20261126_213831:
+    model: b1b547a88df4bcdb11791aedc3a95fad078f5dccc2f84661ea9bc240e4d3e183
+    calibrator: c0f55fb9d305b2a21bf7add187d302301614539a9310c192417982c3bcdec5ca
+    features: 7f3b62dc8894083dd29afad125fe1de917b4743529cb0f32d2157f19af897ed1
+    threshold: a1c5d4765e38247dcd573e3d4b050a8db6a6d379c9e85551d66f785d3573b396
+  models\lr\dplus\20261125_195615:
+    model: 46afc2b28102d01ca9b09c3899119a061c8fa0a56c38ccfc000d1a4807791848
+    calibrator: 8603cba94c51e3c34d06cd645806c2def61347a008eafc4323ec76d59678a0bc
+    features: 3aef0284910598165cd5140a9d88fc19a8f81c81e8c7df9ebd1197b4d12d565f
+    threshold: b1baa338fc178006817a8b7c2c4f81c5b65a71d54534e9d1f2f0283a3a82e807
+  models\lr\dminus\20261125_195615:
+    model: b1b2b5b0e0556a2d8f334fb5913e8172db02893063d09c026cc3542e5791308f
+    calibrator: 715b7d9456d246066b1a5b16e0829f5e95afe249c897002148da7d664541372a
+    features: d3face654f1ce435c208fc732d25823cc75200bfaf1a9fde6b418b4794da391f
+    threshold: 56b64b5d49960eeb7f4549c687ad482a287342f92ee807a10eaf308ac5e9a476
+  models\lr_r\dplus\20261125_195615:
+    model: 47573680fa6a7a891d605edadd7166d3656a48167f5b0d962130a8ccd267dbb6
+    calibrator: 35e7b797313972b2b0f3ea99dd23748fb91bc8592a49412c68d2558bca194864
+    features: 261ff470afe0e5a2fa6d0f4cae5b728668b7b69ad6b1892f05912482f63cf5ce
+    threshold: 8b660282b9660c7c92bb0395e36cf9a55703bde2ab8239918b5636335e1b410a
+  models\lr_r\dminus\20261125_195615:
+    model: 7e1b49ba904c33f4b74d7de9ed59160e6abeaf33812ea197054b430c1e841b70
+    calibrator: e26242408c25104f02a5176ef536f6ff69377d75fb70826a543eb0e2c38ca67c
+    features: fde7c0cb4a186087c8f2933193028d2339021ef5dad8db64d12360bd34b88a14
+    threshold: 35172e0f5176aa16b1ef611213451c1ae67ea7489668abae20b6e861a0a83a2d
+  models\lr_g1\dplus\20261125_195615:
+    model: 7f4a36b83af3b970fc26c8889145cff37bccc84325945014490e3265551e1699
+    calibrator: e24559546e495accc1d4ab8360221c797897e13f2628af7240790b6cee6354ca
+    features: c47d9fc74f8f9fe418caa3de5c6ec2ba8dad2897d3dc4b2c5b56d17708a06fd3
+    threshold: 543ce9525cf4cd39ec9e6353953018b310640dc389542f6a4ef825927c5228f1
+  models\lr_g1\dminus\20261125_195615:
+    model: 74e4638b7309d1a43b0f6b0412fd9e03efaf6422082477231d2f9f7694e78611
+    calibrator: 1cdc0ae5624a048a0697aa7895b2de0e8e061ae23be42bbd6deeb514bad1ed8a
+    features: 7259255d3b2364349f7cf5fa8f3c3d57200a3d466196d5711b2d6674864f631a
+    threshold: f1efbe033a02a61213f9153087ecd1df2481485700a069ba5069f1497e36aa8a
+  models\lr_g2a\dplus\20261125_195615:
+    model: e2915ff181479bee353e4360103fd9ecc3a84bc424693120ab09d4e628351be1
+    calibrator: 36d35353802a34a66eaf07f268fa694ccb446390a31d42ac69d8fe69c5b38975
+    features: f5213c49c88f8dcccae71938b66a6370bc4e66f22afe591a57a5d99196d9ec18
+    threshold: 384b54c7b0e7b6b38fc6e33f1dbc49a037335d6b947a36f2e37e07345e428b87
+  models\lr_g2a\dminus\20261125_195615:
+    model: 38ffb1f1927281165e4a3fff52ed65e49a254f4509a56765b13c9735c9e5c797
+    calibrator: 307ba2914082f7a37caff3e4d1bb27fb9c9dc207f82b71afda2c5960bf033482
+    features: 97fe0c6be45bbc8c4bc85d08fec8713de4aa125775186ef720c966ea4c771d00
+    threshold: 7b46a93f8f69ad30304c5bcf92668860481496228e75054377fbca21029fcaa3
+  models\lr_g2b\dplus\20261125_195615:
+    model: 10b27d0dae4db7929b82febdfe80deafc50302048bef912f5c9bbf18d1a2d81c
+    calibrator: 616048f7d1b3dd145b6730ac6ff4d2180d9661c86d79ba3a5a643d545571092e
+    features: 91c289b6692e30d83352bdf39d759a1b88c6193003bd34c1324fcf31db5065f1
+    threshold: af05b66c01044d271245b4cdedbb8b48c5a392b049fa84a6865ad19b0c55de35
+  models\lr_g2b\dminus\20261125_195615:
+    model: 417e4fd0a88c3e43924a1eee50dfb3d583946fa22408aad6fb5b9b4d4547360c
+    calibrator: e34d08fefe9e8b3fcbafb18a4c7bed29a45619bcf8baf5ae6da74dabde23bcd8
+    features: 0e1e7dafe2455644b8be701468f402b1c67cf4d6ce0810017255a24e49663a68
+    threshold: 0d46f537da20ad77019ff22f5fdff96746108973527372cbda9300d37d7946ee
+  models\lr_g3\dplus\20261125_195615:
+    model: e58d6ae1dc867ecc953b901b4d64dbf787f22b89437eb020fe0c76c6c2cab112
+    calibrator: 10068208b2057dda970a13b73ccd5d7f636ad4ae44a92c8e96f23cda28815cc5
+    features: 88dd66bcac54b26cf6d9453a8efff69f414a13ff7b99da237082128b690af102
+    threshold: 709db95ac4bc24d8e68634da83ad60ddb26169c76f7be72dcb5ecfc7c3e59e3e
+  models\lr_g3\dminus\20261125_195615:
+    model: fc46a335562e5928565f918e471632b0f8c09c3be352aee7a934d94ec85b3b20
+    calibrator: 70985edfe78a7bf98228982a738f0c81843da6d51e2976f767a95c5f751543b3
+    features: cc3b7ee9bfdfe6cc292fa0700f244afa82b92e57d2822fa879b9d15e5a95d793
+    threshold: 9c52528e855f0bea172a23191d8ee0ecbd08cc96d54f28bd6137db8b58b667fe
+  models\lr_g4\dplus\20261125_195615:
+    model: 76e4f97624c83d24b80b7a0515849e580a5accc4181e4c8fab8a2da54df3da63
+    calibrator: 843953ffff7367a9dafd0720c80a6d553ed5b6ff613e67edac69c9a8de325ae6
+    features: 31c2b9800dbe9f8c953fa008df125784edb00541b1cf12abb7dafb5799c8b016
+    threshold: 7994766e4ee60872e030a7adef366937bb92943e9e9f29020c22c0230376f7dd
+  models\lr_g4\dminus\20261125_195615:
+    model: e099713852b24395572ad6dbc01032ec2e7cc7f03a6f7d087cd06b09f542d7f4
+    calibrator: 5cbc3a33191f05b2d8df28abd1710c6900fe8a72292fffdd00f6ae882f4fa706
+    features: 18496fb720f78e49359cf2180a9a778df5c6b5c97ac6ef40180d7ea10093271b
+    threshold: d03f6a449238488c962e615264dda11698ed3885f9199995efed34aa492cd3b6
+  models\lr_g5\dplus\20261125_195615:
+    model: ff8a41f3b2a71d27dbad384ecad2371a07eb52f863f7ca61cbd880dd391bb7ef
+    calibrator: 493b107a1990548c693ceeb6e419a29985009b13da70c55f9df3416099b13ba4
+    features: bd8122590eece682a81c93ffec44656426fc221ce337e6c4aea2efef36d38bfe
+    threshold: 55ee257571e4cfacbbe6a3738d68060d4001dc2f84516547f8bf9b9fc16f53cd
+  models\lr_g5\dminus\20261125_195615:
+    model: 4b3be847b34be45943d38579d5daf68e7beae2b7d4e69b2a1764abc01fa1e255
+    calibrator: 9897bad0b5cba79b8abf3aeda8f245ef001e085f3952f602121235c82e6ce056
+    features: 8e29b676c1e8f3c2617d60326bd349037b664c244338ed93e5397e6ff610af13
+    threshold: 5540dcbc0a60860b3c540cec6745bd8841836a3c1796f82a62702ec5fc3ec0b4
+  models\lr_g5g\dplus\20261125_195615:
+    model: 2fb94c5a08f51132d8c4f50f42528811d8a360f37fd9b2610ee02bcf3aff92a7
+    calibrator: d1e16f9bcb48a8b089a7962a20255790537eede294ec6ff0005696aaabba38e9
+    features: adc932a83906d2ef59688098169348c6881ef815469e1a52b7a17d9a162cb5fc
+    threshold: 699dd0255bd909046272f96446183f2295d61b8fb2f7e01cb19aa1f858d625ea
+  models\lr_g5g\dminus\20261125_195615:
+    model: 51506f68da82272a45870f8792bc7dbad469ac63a077fd6cb2a70efcbd12dace
+    calibrator: 23b7aa52dd3171ed2decc2933fe94a3123a8ec9104d81ed38bfaffd392951c78
+    features: b30fe12d1c5b7b7b6f033451415606203e6cc4026a49b01f58afb7bd87a4630d
+    threshold: c7e68fe7da3be0d654107835237f127704f531b00e46d45fa558b9f4384d4363
+  models\lr_g6\dplus\20261126_213831:
+    model: 4c3087340b3453fd765bc45671fb0f6db08abedbcf744e8654c562e8c589e406
+    calibrator: e54646e4d1f01577d44c20e9cd6641977b46a56a2dff1d7a5d3fe2b4b4f87121
+    features: 23c3fd25f000d4ea48f06ea783a4e94d2f1aa9fac2d99707158e35c783eb4273
+    threshold: bab10f7f28713816f0f53ead3ea14cc058e7e61e4b0d1493c11fc157459390b0
+  models\simple\dplus\20261125_210916:
+    model: 59f40528b04a62dcf973c9c3e0a577897216b831bd24083d10e462cafc4d8be2
+    calibrator: 001933aff33ada12e398c36636275a868e316a09d07f1b337b3427a6ac34777e
+    features: 3b8b3d725c48bcba252c584074b1d299f5261b5257cefa191be0994367a29a51
+    threshold: 8b93893451bb649ac0fbb3bb4f9f531c18a1273c262984cfd02dea7b457a626c
+  models\b0\dplus\20261125_210916:
+    model: 71821fdbf4b5be072bf973eddd469b2076affb186f4e0956817d6d6abb3131d3
+    calibrator: 384487503e9327ce429bcdee9039ff9ec31934f318aa89ed2f8db09b36818ae8
+    features: f50c3378b918a9a50e51ef60a96be510ba8c469a7332ada84429b25ddc68b4b5
+    threshold: 83136b39f1afd36a34414482145646c592226d5cb148eb4c55924ec6dc33a171
