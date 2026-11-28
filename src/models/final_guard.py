@@ -13,6 +13,7 @@ DATA_YAML = "configs/data.yaml"
 TUNING_YAML = "configs/models/tuning.yaml"
 FEATURES_YAML = "configs/features.yaml"
 STAGES_YAML = "configs/models/stages.yaml"
+EVAL_CONDITIONS_YAML = "configs/eval_conditions.yaml"
 
 
 def sha256_file(path: str | Path, chunk: int = 1 << 22) -> str:
@@ -81,7 +82,7 @@ def load_yaml_file(path: str | Path) -> dict:
 
 
 def data_hash_paths(data_cfg: dict, splits_dir: str) -> dict[str, Path]:
-    """동결 대상 입력 파일: 분할 3개, 평소 속도·정체 원자료, 강수, 활동량 이벤트, 공휴일, 데이터·튜닝·피처·단계 설정, 경로 피처 봉인 대상."""
+    """동결 대상 입력 파일: 분할 3개, 평소 속도·정체 원자료, 강수, 활동량 이벤트, 공휴일, 데이터·튜닝·피처·단계·조건 정의 설정, 경로 피처 봉인 대상."""
     sd = Path(splits_dir)
     return {
         **route_hash_paths(data_cfg, splits_dir),
@@ -97,6 +98,7 @@ def data_hash_paths(data_cfg: dict, splits_dir: str) -> dict[str, Path]:
         "tuning_yaml": Path(TUNING_YAML),
         "features_yaml": Path(FEATURES_YAML),
         "stages_yaml": Path(STAGES_YAML),
+        "eval_conditions_yaml": Path(EVAL_CONDITIONS_YAML),
     }
 
 

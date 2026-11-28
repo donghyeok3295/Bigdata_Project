@@ -96,6 +96,26 @@ class Live(BaseModel):
     activity_source: str | None = None
     gu_open_ctr: float | None = None
     gu_open_source: str | None = None
+    route_link_applied: bool | None = None
+
+
+class SlowestSegment(BaseModel):
+    """경로상 가장 느린 구간(설명용)."""
+
+    road: str
+    km: float
+    kmh: float
+
+
+class DelayBreakdown(BaseModel):
+    """후보 카드의 지연 분해. 설명용이며 확률·순위에 반영되지 않는다(D-026 8번)."""
+
+    pre_dispatch_min: float | None = None
+    pre_dispatch_n: int = 0
+    pre_dispatch_basis: str | None = None
+    travel_min: float | None = None
+    slowest_segment: SlowestSegment | None = None
+    explain_only: bool = True
 
 
 class Candidate(BaseModel):
@@ -117,6 +137,9 @@ class Candidate(BaseModel):
     activity_source: str | None = None
     route_eta_min: float | None = None
     route_eta_spread: float | None = None
+    route_missing: int | None = None
+    route_missing_reason: str | None = None
+    delay_breakdown: DelayBreakdown | None = None
     top_factors: list[Factor]
     route: dict | None = None
 

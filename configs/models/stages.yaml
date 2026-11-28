@@ -1,4 +1,4 @@
-service_model: {model: lr_g5g, dist: plus}  # 모든 모드(D-027 결과 2번). 실시간 gu_open_ctr는 상황실 입력(기본 평소값). 시험 결과를 보고 고르지 않는다
+service_model: {model: lr_g6, dist: plus}  # 모든 모드(D-027 결과 10번). 실시간은 링크 속도 없이 ② 이하, gu_open_ctr는 상황실 입력(기본 평소값). 시험 결과를 보고 고르지 않는다
 order: [g0, r, g1, g2a, g2b, g3, g4, g5, g5g, g6]
 compare:
   - [r, g0]
