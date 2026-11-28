@@ -170,7 +170,7 @@ class Geocoder:
         return self._cached(key, lambda: self._region_uncached(lat, lon))
 
     def _region_uncached(self, lat: float, lon: float) -> dict:
-        """구는 폴리곤으로, 동·주소는 카카오(없으면 Nominatim 역지오코딩)로 얻는다."""
+        """구·동·주소는 카카오로 얻는다. 카카오가 없으면 구는 폴리곤, 동·주소는 Nominatim 역지오코딩."""
         out = {"sgg": gu_of(lat, lon, self.gus), "hdong": None, "bdong": None, "address": None}
         if self.key:
             try:
@@ -181,7 +181,15 @@ class Geocoder:
                         out["address"] = d["address_name"]
                     elif d["region_type"] == "B":
                         out["bdong"] = d["region_3depth_name"]
-                if out["sgg"] is None and docs["documents"]:
+                # 단순화된 구 폴리곤은 구 경계(예: 강남대로)에서 틀릴 수 있어, 동과 같은 출처(카카오)의 구를 우선한다
+                seoul = [
+                    d
+                    for d in docs["documents"]
+                    if d.get("region_1depth_name", "").startswith("서울")
+                ]
+                if seoul:
+                    out["sgg"] = seoul[0]["region_2depth_name"]
+                elif out["sgg"] is None and docs["documents"]:
                     out["sgg"] = docs["documents"][0]["region_2depth_name"]
                 return out
             except (httpx.HTTPError, ValueError, KeyError) as e:

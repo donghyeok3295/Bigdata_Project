@@ -11,6 +11,8 @@ import pandas as pd
 from src.models.calibrate import calibrate_run
 from src.models.compare_stages import run_compare
 from src.models.dup_report import write_report
+from src.models.eval_conditions import CONFIG as EVAL_CONDITIONS_YAML
+from src.models.eval_conditions import run_final_conditions
 from src.models.evaluate import append_results, evaluate_run, result_paths
 from src.models.features import load_yaml
 from src.models.final_guard import (
@@ -133,7 +135,7 @@ def run_final_eval(data_cfg: dict, tune_cfg: dict, results_tag: str = "final") -
 
 
 def run_final(data_cfg: dict, tune_cfg: dict, feat_cfg: dict, stages_cfg: dict) -> None:
-    """시험 단일 진입점: make_test → 동결 run 전체 평가 → 단계 비교 → dup 보고 → 완료 표시(D-023 4번).
+    """시험 단일 진입점: make_test → 동결 run 전체 평가 → 단계 비교 → 조건별 평가 → dup 보고 → 완료 표시(D-023 4번, D-027).
 
     단계별 완료 표시가 있는 단계는 건너뛰고 이어서 돈다. 최종 완료 표시는 맨 끝에 한 번만 찍고, 그 뒤엔 거부한다.
     """
@@ -156,6 +158,15 @@ def run_final(data_cfg: dict, tune_cfg: dict, feat_cfg: dict, stages_cfg: dict) 
             data_cfg["final"]["manifest"], "both", "test", "calibrated",
             list(stages_cfg["families"]), data_cfg, tune_cfg, stages_cfg, final_eval=True,
         )  # fmt: skip
+    if stage_done(data_cfg, "conditions"):
+        log.info("conditions 단계는 이미 끝나 건너뛴다")
+    else:
+        t0 = time.time()
+        run_final_conditions(
+            Path(data_cfg["paths"]["results"]) / "conditions" / "conditions_test.csv",
+            load_yaml(EVAL_CONDITIONS_YAML), data_cfg, stages_cfg, tune_cfg, manifest,
+        )  # fmt: skip
+        log.info("conditions 단계 sec=%.1f", time.time() - t0)
     write_report(
         "test", manifest["splits_dir"], data_cfg["paths"]["results"], True, data_cfg["freeze_tag"]
     )  # 보고 전용(D-025 6번)

@@ -6,9 +6,11 @@ import pandas as pd
 
 from src.api.activity_source import ActivitySource, TypicalActivity
 from src.api.conditions import ConditionStore, LiveConditionStore, load_speed_hist, load_weather
-from src.api.features_service import assert_features_available
+from src.api.features_service import ROUTE_COLS, assert_features_available
 from src.api.live_runtime import LiveCollector, build_live, resolve_mode
 from src.api.model_service import ModelService
+from src.api.route_service import RouteService
+from src.api.turnout_source import TurnoutTypical
 from src.models.features import center_sgg_map, load_center_rename, load_holidays, load_yaml
 from src.spatial.geocode import Geocoder, load_env, load_gu_polygons
 from src.spatial.graph import NODES_FILE, RoadGraph
@@ -36,6 +38,8 @@ class Context:
     mode: str = "replay"
     collector: LiveCollector | None = None
     road: RoadGraph | None = None
+    route_eta: RouteService | None = None
+    turnout: TurnoutTypical | None = None
     routing_cfg: dict = field(default_factory=dict)
     errors: list[str] = field(default_factory=list)
 
@@ -117,7 +121,25 @@ def load_context(sys_cfg: dict | None = None, data_cfg: dict | None = None) -> C
         )
     ctx.routing_cfg = load_yaml("configs/routing.yaml")
     ctx.road = _load_road(ctx, data_cfg)
+    ctx.turnout = _try(
+        ctx,
+        "turnout_typical",
+        lambda: TurnoutTypical.from_file(
+            paths["turnout_typical"],
+            sys_cfg["turnout_typical"]["min_n"],
+            sys_cfg["turnout_typical"].get("center_min_n"),
+        ),
+    )
+    if ctx.model is not None and any(c in ctx.model.required for c in ROUTE_COLS):
+        ctx.route_eta = _try(ctx, "route_eta", lambda: _load_route(ctx))
     return ctx
+
+
+def _load_route(ctx: Context) -> RouteService:
+    """경로 피처 서비스(앱 시작 시 한 번). 재생 모드는 링크 속도 큐브까지 미리 읽는다."""
+    svc = RouteService.load(ctx.mode, ctx.holidays)
+    svc.warm_up(pd.Timestamp(ctx.sys_cfg["replay"]["default_ts"]))
+    return svc
 
 
 def _load_road(ctx: Context, data_cfg: dict) -> RoadGraph | None:

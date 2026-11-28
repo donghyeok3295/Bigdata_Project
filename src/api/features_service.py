@@ -37,7 +37,7 @@ def assert_features_available(required: list[str]) -> None:
 def fill_route_columns(df: pd.DataFrame, ts: pd.Timestamp, route, route_src) -> pd.DataFrame:
     """후보 행마다 RouteEta.features_one(학습과 같은 함수)으로 경로 피처 3열을 채운다. 다른 열은 건드리지 않는다.
 
-    route_src는 서비스 원천(재생 ReplaySpeedSource, 실시간 LiveSpeedSource)이다. 현재 서비스 모델(LR G5g)은 이 열을 쓰지 않는다.
+    route_src는 서비스 원천(재생 ReplaySpeedSource, 실시간 LiveSpeedSource)이다. 진단(miss_reason, link_applied)은 out.attrs['route_diag']에 행 순서대로 둔다.
     """
     out = df.copy()
     vals = [
@@ -47,6 +47,9 @@ def fill_route_columns(df: pd.DataFrame, ts: pd.Timestamp, route, route_src) -> 
     for col in ROUTE_COLS:
         out[col] = [v[col] for v in vals]
     out["route_missing"] = out["route_missing"].astype("int8")
+    out.attrs["route_diag"] = [
+        {"miss_reason": v.get("miss_reason"), "link_applied": v.get("link_applied")} for v in vals
+    ]
     return out
 
 
@@ -63,7 +66,7 @@ def build_rows(
 
     items 항목: center_id, sgg, dist_km(정수 km 또는 None)와 선택 값(활동량 4개, open_dspt_at_t, gu_open_ctr, cong_idx,
     cong_missing, rain_3h_mm, rain_3h_missing). 없는 값은 null이며, 활동량·정체·강수·route 열은 슈퍼셋으로 만든다.
-    route(RouteEta)를 주면 route 열을 features_one으로 채운다(기본은 null, 현재 서비스 모델은 쓰지 않는다).
+    route(features_one을 가진 RouteEta 또는 RouteService)를 주면 route 열을 학습과 같은 함수로 채운다(기본은 null, G6 이전 모델은 쓰지 않는다).
     """
     df = pd.DataFrame(
         {

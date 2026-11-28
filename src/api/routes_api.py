@@ -5,7 +5,8 @@ import pandas as pd
 from fastapi import APIRouter, HTTPException, Request
 
 from src.api.context import Context
-from src.api.features_service import build_rows, round_half_up_km
+from src.api.features_service import ROUTE_COLS, build_rows, round_half_up_km
+from src.api.route_service import describe_miss
 from src.api.schemas import (
     CenterOut,
     CompareRequest,
@@ -38,6 +39,8 @@ def require_model(ctx: Context) -> None:
     """모델·보정기·센터 표가 로드되지 않았으면 503."""
     if ctx.model is None or ctx.model.baseline is None or ctx.ref is None:
         raise HTTPException(503, f"모델 준비 안 됨: {'; '.join(ctx.errors) or '알 수 없음'}")
+    if ctx.route_eta is None and any(c in ctx.model.required for c in ROUTE_COLS):
+        raise HTTPException(503, f"경로 피처 준비 안 됨: {'; '.join(ctx.errors) or '알 수 없음'}")
 
 
 def risk_level(p: float, cfg: dict) -> str:
@@ -115,6 +118,22 @@ def gu_open_for(
     return value, ctx.activity.source, warns
 
 
+def route_args(ctx: Context, t: pd.Timestamp):
+    """build_rows에 넘길 (경로 피처 서비스, 속도 원천). 재생은 과거 링크 속도, 실시간은 구별 정체 지수만(D6)."""
+    if ctx.route_eta is None:
+        return None, None
+
+    def cong_fn(gu: str) -> float:
+        return ctx.conditions.cong(t, gu)[0] if ctx.conditions is not None else 1.0
+
+    return ctx.route_eta, ctx.route_eta.source_for(cong_fn)
+
+
+def finite_or_none(x) -> float | None:
+    """NaN이면 None."""
+    return None if x is None or pd.isna(x) else float(x)
+
+
 @router.post("/risk", response_model=RiskResponse)
 def risk(req: RiskRequest, request: Request) -> RiskResponse:
     """조건 하나의 8분 내 도착 확률과 주요 요인."""
@@ -173,7 +192,8 @@ def risk(req: RiskRequest, request: Request) -> RiskResponse:
     item["rain_3h_mm"] = model_rain
     item["rain_3h_missing"] = rain_missing
     item["cong_missing"] = cond["cong_missing"] if req.cong_idx is None else 0
-    rows = build_rows([item], t, ctx.holidays, ctx.ref, ctx.data_cfg)
+    route, route_src = route_args(ctx, t)
+    rows = build_rows([item], t, ctx.holidays, ctx.ref, ctx.data_cfg, route, route_src)
     p = float(ctx.model.predict_p_ontime(rows)[0])
     factors = ctx.model.top_factors(rows.iloc[0], ctx.model.baseline, ctx.sys_cfg["top_factors_k"])
     for f in factors:
@@ -237,8 +257,31 @@ def route_for(ctx: Context, center_id: str, lat: float, lon: float, t: pd.Timest
         return ctx.conditions.cong(t, gu)[0] if ctx.conditions is not None else 1.0
 
     return ambulance_route(
-        ctx.road, center_id, lat, lon, t, cong_fn, float(ctx.sys_cfg["turnout_min"])
+        ctx.road,
+        center_id,
+        lat,
+        lon,
+        t,
+        cong_fn,
+        float(ctx.sys_cfg["turnout_min"]),
+        float(ctx.sys_cfg.get("turnout_typical", {}).get("slowest_min_km", 0.1)),
     )
+
+
+def delay_breakdown(ctx: Context, center_id: str, t: pd.Timestamp, route: dict | None) -> dict:
+    """후보 카드용 지연 분해(설명용, 확률·순위에 쓰지 않음, D-026 8번). 출동 전 예상·이동 예상·가장 느린 구간."""
+    pre = ctx.turnout.at(center_id, int(t.hour)) if ctx.turnout is not None else {}
+    travel = None
+    if route is not None:
+        travel = round(float(route["eta_min"]) - float(route["turnout_min"]), 2)
+    return {
+        "pre_dispatch_min": pre.get("median_min"),
+        "pre_dispatch_n": pre.get("n", 0),
+        "pre_dispatch_basis": pre.get("basis"),
+        "travel_min": travel,
+        "slowest_segment": route.get("slowest") if route else None,
+        "explain_only": True,
+    }
 
 
 @router.post("/compare", response_model=CompareResponse)
@@ -294,7 +337,9 @@ def compare(req: CompareRequest, request: Request) -> CompareResponse:
                 "rain_3h_missing": rain_missing,
             }
         )
-    rows = build_rows(items, t, ctx.holidays, ctx.ref, ctx.data_cfg)
+    route, route_src = route_args(ctx, t)
+    rows = build_rows(items, t, ctx.holidays, ctx.ref, ctx.data_cfg, route, route_src)
+    diag = rows.attrs.get("route_diag") or [{}] * len(rows)
     known = np.array([ctx.model.is_known_center(c) for c in cand["center_id"]], dtype=bool)
     p = np.full(len(cand), np.nan)
     if known.any():
@@ -309,8 +354,8 @@ def compare(req: CompareRequest, request: Request) -> CompareResponse:
     route_failed = 0
     for i, r in enumerate(cand.itertuples()):
         row = rows.iloc[i]
-        route = route_for(ctx, r.center_id, lat, lon, t)
-        route_failed += int(route is None and ctx.road is not None)
+        route_line = route_for(ctx, r.center_id, lat, lon, t)
+        route_failed += int(route_line is None and ctx.road is not None)
         dist_km = None if pd.isna(row["dist_km"]) else int(row["dist_km"])
         out_jur = None if pd.isna(row["out_of_jur"]) else int(row["out_of_jur"])
         ok = bool(known[i])
@@ -329,10 +374,15 @@ def compare(req: CompareRequest, request: Request) -> CompareResponse:
                 "center_dspt_60": acts[i]["center_dspt_60"],
                 "open_dspt_at_t": acts[i][OPEN_COL],
                 "activity_source": act_src[i],
-                "route_eta_min": None,
-                "route_eta_spread": None,
+                "route_eta_min": finite_or_none(row["route_eta_min"]),
+                "route_eta_spread": finite_or_none(row["route_eta_spread"]),
+                "route_missing": None
+                if pd.isna(row["route_missing"])
+                else int(row["route_missing"]),
+                "route_missing_reason": describe_miss(diag[i].get("miss_reason")),
+                "delay_breakdown": delay_breakdown(ctx, r.center_id, t, route_line),
                 "top_factors": ctx.model.top_factors(row, ctx.model.baseline, k) if ok else [],
-                "route": route,
+                "route": route_line,
             }
         )
     if route_failed:
@@ -363,6 +413,7 @@ def compare(req: CompareRequest, request: Request) -> CompareResponse:
             "activity_source": ("request" if overrides or open_overrides else ctx.activity.source),
             "gu_open_ctr": gu_open,
             "gu_open_source": gu_open_source,
+            "route_link_applied": ctx.route_eta.link_applied if ctx.route_eta else None,
         },
         candidates=out,
         model_features=ctx.model.required,

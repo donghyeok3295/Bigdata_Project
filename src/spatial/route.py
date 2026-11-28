@@ -36,8 +36,25 @@ def _speed_ratio(ratio: np.ndarray, length: np.ndarray) -> float:
     return round(float(np.average(ratio, weights=length)), 2)
 
 
-def _group_segments(g: RoadGraph, edges: np.ndarray, ratio: np.ndarray) -> list[dict]:
-    """연속한 같은 도로명 엣지를 한 구간으로 묶는다(이름 없는 엣지끼리도 묶는다)."""
+def _segment_kmh(length_m: np.ndarray, seconds: np.ndarray) -> float | None:
+    """구간 평균 속도(km/h) = 총 길이 / 총 시간. 시간이 0이면 None."""
+    total = float(seconds.sum())
+    return round(float(length_m.sum()) / total * 3.6, 1) if total > 0 else None
+
+
+def slowest_segment(segs: list[dict], min_km: float) -> dict | None:
+    """진입 구간을 뺀 구간 중 min_km 이상이면서 평균 속도가 가장 낮은 구간 {road, km, kmh}. 없으면 None."""
+    cands = [s for s in segs if not s["access"] and s.get("kmh") is not None and s["km"] >= min_km]
+    if not cands:
+        return None
+    s = min(cands, key=lambda x: x["kmh"])
+    return {"road": s["road"], "km": s["km"], "kmh": s["kmh"]}
+
+
+def _group_segments(
+    g: RoadGraph, edges: np.ndarray, ratio: np.ndarray, seconds: np.ndarray | None = None
+) -> list[dict]:
+    """연속한 같은 도로명 엣지를 한 구간으로 묶는다(이름 없는 엣지끼리도 묶는다). seconds를 주면 구간 평균 속도 kmh도 넣는다."""
     segs: list[dict] = []
     cur: list[int] = []
 
@@ -54,6 +71,7 @@ def _group_segments(g: RoadGraph, edges: np.ndarray, ratio: np.ndarray) -> list[
                 "road": str(g.road_name[cur[0]]) or "이름 없는 도로",
                 "speed_ratio": _speed_ratio(ratio[idx], g.length_m[idx]),
                 "km": round(float(g.length_m[idx].sum()) / 1000.0, 3),
+                "kmh": None if seconds is None else _segment_kmh(g.length_m[idx], seconds[idx]),
                 "access": False,
                 "geometry": [[round(a, 6), round(b, 6)] for a, b in coords],
             }
@@ -76,6 +94,7 @@ def ambulance_route(
     t: pd.Timestamp,
     cong_fn: Callable[[str], float],
     turnout_min: float,
+    slowest_min_km: float = 0.1,
 ) -> dict | None:
     """센터 → 신고 지점의 시간 최단경로(설명용, 순위·확률과 무관). 실패하면 None.
 
@@ -111,7 +130,7 @@ def ambulance_route(
             ],
         }
     ]
-    segs += _group_segments(g, edges, ratio)
+    segs += _group_segments(g, edges, ratio, seconds)
     segs.append(
         {
             "road": "진입 구간",
@@ -136,5 +155,6 @@ def ambulance_route(
         "breakdown": None,
         "bottleneck": None,
         "general": None,
+        "slowest": slowest_segment(segs, slowest_min_km),
         "segments": segs,
     }

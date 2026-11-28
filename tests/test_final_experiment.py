@@ -171,13 +171,14 @@ def frozen(synth_base, tmp_path, monkeypatch):
 def test_freeze_manifest_contents(frozen):
     data_cfg, _, manifest, _, _ = frozen
     assert (
-        manifest["service_model"] == {"model": "lr_g5g", "dist": "plus"} == STAGES["service_model"]
+        manifest["service_model"] == {"model": "lr_g6", "dist": "plus"} == STAGES["service_model"]
     )
     assert "g5" in freeze.expected_runs(STAGES)
     assert manifest["feature_set"] == "v2"
     assert set(manifest["data_sha256"]) == {
         "train", "valid", "calib", "speed_norm", "speed_hist", "weather", "events",
         "holidays", "data_yaml", "tuning_yaml", "features_yaml", "stages_yaml",
+        "eval_conditions_yaml",
     }  # fmt: skip
     assert manifest["calibration"] == {
         "fit_from": TUNE["calibration"]["fit_from"],
@@ -200,7 +201,7 @@ def test_freeze_requires_all_expected_runs(frozen):
 
 def test_ready_for_final_passes_then_blocks(frozen, monkeypatch):
     data_cfg, mpath, _, _, _ = frozen
-    assert fg.check_ready_for_final(data_cfg)["service_model"]["model"] == "lr_g5g"
+    assert fg.check_ready_for_final(data_cfg)["service_model"]["model"] == "lr_g6"
     monkeypatch.setattr(fg, "tag_exists", lambda tag: False)
     with pytest.raises(RuntimeError, match="태그"):
         fg.check_ready_for_final(data_cfg)
@@ -571,8 +572,19 @@ def final_stubs(frozen, monkeypatch):
             raise RuntimeError("dup 실패")
 
     monkeypatch.setattr(run_stages, "make_test", fake_make_test)
+
+    def fake_conditions(out_path, cfg, dc, sc, tc, mf):
+        calls.append("conditions")
+        fg.check_stage_open(dc, "conditions")
+        if state["conditions_fails"]:
+            state["conditions_fails"] -= 1
+            raise RuntimeError("conditions 실패")
+        fg.mark_stage_done(dc, "conditions")
+
+    state["conditions_fails"] = 0
     monkeypatch.setattr(run_stages, "run_final_eval", fake_eval)
     monkeypatch.setattr(run_stages, "run_compare", fake_compare)
+    monkeypatch.setattr(run_stages, "run_final_conditions", fake_conditions)
     monkeypatch.setattr(run_stages, "write_report", fake_report)
     return data_cfg, tune, calls, state
 
@@ -585,14 +597,36 @@ def test_run_final_resumes_after_compare_failure(final_stubs):
     assert fg.stage_done(data_cfg, "evaluate") and not fg.done_path(data_cfg).exists()
     calls.clear()
     run_stages.run_final(data_cfg, tune, FEAT, STAGES)
-    assert calls == ["compare", "dup"]
+    assert calls == ["compare", "conditions", "dup"]
     assert fg.done_path(data_cfg).exists()
+
+
+def test_run_final_resumes_after_conditions_failure_and_skips_done(final_stubs):
+    data_cfg, tune, calls, state = final_stubs
+    state["conditions_fails"] = 1
+    with pytest.raises(RuntimeError, match="conditions 실패"):
+        run_stages.run_final(data_cfg, tune, FEAT, STAGES)
+    assert fg.stage_done(data_cfg, "compare") and not fg.stage_done(data_cfg, "conditions")
+    calls.clear()
+    run_stages.run_final(data_cfg, tune, FEAT, STAGES)
+    assert calls == ["conditions", "dup"]  # 재개: 앞 단계는 건너뛴다
+
+
+def test_run_final_skips_conditions_when_already_done(final_stubs):
+    data_cfg, tune, calls, state = final_stubs
+    state["dup_fails"] = 1
+    with pytest.raises(RuntimeError, match="dup 실패"):
+        run_stages.run_final(data_cfg, tune, FEAT, STAGES)
+    assert fg.stage_done(data_cfg, "conditions")
+    calls.clear()
+    run_stages.run_final(data_cfg, tune, FEAT, STAGES)
+    assert calls == ["dup"]
 
 
 def test_run_final_refuses_after_everything_done(final_stubs):
     data_cfg, tune, calls, _ = final_stubs
     run_stages.run_final(data_cfg, tune, FEAT, STAGES)
-    assert calls == ["make_test", "evaluate", "compare", "dup"]
+    assert calls == ["make_test", "evaluate", "compare", "conditions", "dup"]
     calls.clear()
     with pytest.raises(RuntimeError, match="한 번만"):
         run_stages.run_final(data_cfg, tune, FEAT, STAGES)
@@ -617,3 +651,66 @@ def test_dup_report_cli_refuses_test_split(monkeypatch):
     monkeypatch.setattr(dup_report, "write_report", lambda *a, **k: pytest.fail("test가 열렸다"))
     with pytest.raises(SystemExit):
         dup_report.main()
+
+
+def test_eval_conditions_yaml_change_blocks_final(frozen, monkeypatch, tmp_path):
+    data_cfg, _, manifest, _, _ = frozen
+    assert "eval_conditions_yaml" in manifest["data_sha256"]
+    edited = tmp_path / "eval_conditions.yaml"
+    edited.write_text(Path(fg.EVAL_CONDITIONS_YAML).read_text("utf-8") + "\n# 변경\n", "utf-8")
+    monkeypatch.setattr(fg, "EVAL_CONDITIONS_YAML", str(edited))
+    assert any(m.startswith("eval_conditions_yaml") for m in fg.verify_manifest(manifest, data_cfg))
+    with pytest.raises(RuntimeError, match="eval_conditions_yaml"):
+        fg.check_ready_for_final(data_cfg)
+
+
+def test_run_final_writes_conditions_csv_once(frozen, monkeypatch, tmp_path):
+    from src.models import eval_conditions as ec
+    from tests.test_eval_conditions import synth
+
+    data_cfg, _, _, _, tune = frozen
+    weather = tmp_path / "weather_2025.parquet"
+    pd.DataFrame({"ts": pd.date_range("2025-01-01", periods=5, freq="h")}).to_parquet(weather)
+    data_cfg = {**data_cfg, "final": {**data_cfg["final"], "test_weather": str(weather)}}
+    cond_cfg = yaml.safe_load(Path("configs/eval_conditions.yaml").read_text("utf-8"))
+    cond_cfg["bootstrap"]["n_boot"] = 20
+    stages = {"families": {"x": {"g0": "g0", "g5": "r", "g5g": "r", "g6": "r"}}}
+    reads = []
+
+    def fake_load(runs, splits_dir, split, stage, cal_cfg, final_eval, freeze_tag, *a):
+        reads.append((split, stage, final_eval, freeze_tag))
+        df = synth(40, 30)
+        rng = np.random.default_rng(3)
+        return df, {s: rng.uniform(0.2, 0.8, len(df)) for s in runs}
+
+    for name in ("make_test", "run_final_eval", "run_compare", "write_report"):
+        monkeypatch.setattr(run_stages, name, lambda *a, **k: None)
+    monkeypatch.setattr(ec, "load_aligned_predictions", fake_load)
+    monkeypatch.setattr(run_stages, "load_yaml", lambda p: cond_cfg)
+    monkeypatch.setattr(run_stages, "stage_done", lambda dc, s: s != "conditions")
+
+    run_stages.run_final(data_cfg, tune, FEAT, STAGES | stages)
+    out = Path(data_cfg["paths"]["results"]) / "conditions" / "conditions_test.csv"
+    table = pd.read_csv(out)
+    assert reads == [("test", "calibrated", True, data_cfg["freeze_tag"])]
+    assert set(table["split"]) == {"test"} and set(table["n_boot"]) == {20}
+    snow = table[(table["subgroup"] == "snow") & (table["metric"] == "brier")]
+    assert snow["n_rows"].eq(0).all() and snow["note"].str.contains(ec.NOTE_NODATA).all()
+    assert (table.loc[table["subgroup"] == "all", "n_rows"] > 0).all()  # 다른 집단은 계산된다
+    assert fg.stage_done(data_cfg, "conditions") and fg.done_path(data_cfg).exists()
+    with pytest.raises(RuntimeError, match="한 번만"):
+        run_stages.run_final(data_cfg, tune, FEAT, STAGES | stages)
+    assert len(reads) == 1
+
+
+def test_load_weather_without_snow_column_is_no_data(tmp_path):
+    from src.models import eval_conditions as ec
+
+    p = tmp_path / "w.parquet"
+    pd.DataFrame({"ts": pd.date_range("2025-01-01", periods=3, freq="h")}).to_parquet(p)
+    assert ec.load_weather(p) is None
+    assert ec.load_weather(tmp_path / "none.parquet") is None
+    pd.DataFrame(
+        {"ts": pd.date_range("2025-01-01", periods=3, freq="h"), "snow_cm": 0.0}
+    ).to_parquet(p)
+    assert list(ec.load_weather(p).columns) == ["ts", "snow_cm"]
