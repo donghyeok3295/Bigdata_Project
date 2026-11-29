@@ -19,21 +19,30 @@ weather:
   data_config: configs/data.yaml  # 3시간 블록 규칙(publish_delay_min, winter_interval_h)은 학습과 같은 설정
 
 traffic:
-  # 서울 열린데이터광장 "서울시 실시간 도로 소통 정보"
+  # 서울 열린데이터광장 "서울시 실시간 도로 소통 정보". XML만 지원, 호출 1회에 링크 1개(D-030)
   base_url: http://openapi.seoul.go.kr:8088
-  service: TrafficInfo           # TODO 키 확보 후 서비스명 확인
-  response_type: json
-  page_size: 1000
-  max_pages: 20
-  fields:                        # TODO 키 확보 후 응답 필드명 확인
-    link_id: link_id
-    speed: prcs_spd
-    obs_ts: null                 # 응답에 관측 시각이 없으면 null: 수집 시각을 쓴다(TODO 확인)
+  service: TrafficInfo
+  response_type: xml
+  link_url: "{base_url}/{key}/{response_type}/{service}/1/5/{link_id}"  # 로그·예외에 출력하지 않는다(키 포함)
   ok_codes: ["INFO-000"]
   timeout_s: 10.0
   retries: 1
   cache_ttl_s: 300
-  collect_interval_s: 300  # 백그라운드 수집 주기(live 모드)
+  collect_interval_s: 300  # 백그라운드 수집 주기(live 모드), 300~600
+  max_workers: 10          # 동시 호출 수
+  links_per_gu: 20         # 구별 대표 링크 수
+  min_links_per_gu: 5      # 성공 링크가 이보다 적은 구는 평소값(cong_idx=1, cong_missing=1)
+  links_path: data/ref/live_links.parquet   # python -m src.api.live_links --build
+  link_norm_path: data/ref/link_norm.parquet  # 학습 기간(2019-22) 링크 평소 속도
+  train_speed_dir: work/speed
+  train_speed_pattern: "speed_{year}.parquet"
   buffer_hours: 2
   buffer_path: work/live/link_speed_buffer.parquet
   link_gu_source: work/speed/speed_2024.parquet
+  # 아래는 이전 JSON 페이지 조회(src/traffic/live.fetch_link_speeds, 동결·미사용)용 값
+  page_size: 1000
+  max_pages: 20
+  fields:
+    link_id: link_id
+    speed: prcs_spd
+    obs_ts: null

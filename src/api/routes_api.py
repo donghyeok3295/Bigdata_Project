@@ -1,4 +1,5 @@
 import logging
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -448,6 +449,8 @@ def health(request: Request) -> Health:
     ctx = get_ctx(request)
     ok = ctx.model is not None and ctx.centers is not None and not ctx.errors
     traffic_state, weather_state, last = _condition_states(ctx)
+    traffic = getattr(ctx.conditions, "traffic", None) if ctx.mode == "live" else None
+    live_warnings = list(getattr(traffic, "last_warnings", []))
     return Health(
         status="ok" if ok else "degraded",
         model=ctx.model.name if ctx.model else None,
@@ -457,8 +460,10 @@ def health(request: Request) -> Health:
         live_weather=weather_state,
         mode=ctx.mode,
         last_traffic_at=last,
+        traffic_links_ok=getattr(traffic, "links_ok", None),
+        traffic_links_total=getattr(traffic, "links_total", None),
         model_features=ctx.model.required if ctx.model else [],
-        warnings=list(ctx.errors) + (ctx.geocoder.warnings if ctx.geocoder else []),
+        warnings=list(ctx.errors) + live_warnings + (ctx.geocoder.warnings if ctx.geocoder else []),
     )
 
 
@@ -487,9 +492,36 @@ def _last_hour(ctx: Context) -> tuple:
     return last_complete_hour(t)
 
 
+def server_stream_result(results_dir: str | None) -> dict | None:
+    """서버 Spark 재생 스트림 실행 결과(D-029) 요약. 파일이 없으면 None."""
+    if not results_dir:
+        return None
+    d = Path(results_dir)
+    try:
+        s = pd.read_csv(d / "stream_summary.csv").iloc[0]
+        cmp = pd.read_csv(d / "replay_compare.csv").set_index("item")["value"]
+        m = pd.read_csv(d / "stream_metrics.csv")
+    except (OSError, pd.errors.ParserError, IndexError, KeyError):
+        return None
+    start = pd.Timestamp(m["chunk_start"].min())
+    end = pd.Timestamp(m["chunk_end"].max())
+    return {
+        "throughput_eps": round(float(s["rows_per_sec"]), 1),
+        "throughput_history": m["n_rows"].astype(float).tolist(),
+        "history_labels": pd.to_datetime(m["chunk_start"]).dt.strftime("%m-%d %H:%M").tolist(),
+        "latency_p95_s": float(s["latency_p95_sec"]),
+        "backlog_batches": int(s["max_backlog_files"]),
+        "batch_stream_mismatch": int(cmp["total_mismatch"]),
+        "source": (
+            f"서버 Spark 재생 {start:%Y-%m-%d %H:%M}~{end:%m-%d %H:%M} · "
+            f"{int(s['n_batches'])}배치 · 신고 {int(cmp['n_matched']):,}건 배치 대조"
+        ),
+    }
+
+
 @router.get("/stream/status", response_model=StreamStatus)
 def stream_status(request: Request) -> StreamStatus:
-    """스트림 상태. 1주차는 스트림 없음(stopped), 구 정체 지수만 ConditionStore에서."""
+    """스트림 상태. 웹과 연결된 스트림은 없고, 서버 Spark 재생 결과가 있으면 그 요약을 싣는다(D-029)."""
     ctx = get_ctx(request)
     t = now_ts(ctx)
     cong, calls = {}, {}
@@ -497,15 +529,20 @@ def stream_status(request: Request) -> StreamStatus:
         if ctx.conditions is not None:
             cong[g["name"]] = round(ctx.conditions.cong(t, g["name"])[0], 3)
         calls[g["name"]] = None
+    res = server_stream_result(ctx.sys_cfg["stream"].get("server_results_dir"))
+    state = "server_done" if res else "stopped"
+    base = {
+        "throughput_eps": 0.0,
+        "throughput_history": [],
+        "latency_p95_s": None,
+        "backlog_batches": 0,
+        "batch_stream_mismatch": None,
+    }
     return StreamStatus(
         mode=ctx.mode if ctx.mode == "live" else ctx.sys_cfg["stream"]["expected_mode"],
-        throughput_eps=0.0,
-        throughput_history=[],
-        latency_p95_s=None,
-        backlog_batches=0,
-        batch_stream_mismatch=None,
-        replayer="stopped",
-        streaming="stopped",
+        **(res or base),
+        replayer=state,
+        streaming=state,
         gu_calls_60=calls,
         gu_cong_idx=cong,
         updated_at=t.isoformat(),

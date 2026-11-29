@@ -1,0 +1,14 @@
+item,value
+n_batch,10873
+n_stream,10873
+n_matched,10873
+n_missing_in_stream,0
+n_extra_in_stream,0
+n_dup_stream,0
+mismatch_city_calls_60,0
+mismatch_sgg_calls_60,0
+mismatch_sgg_dspt_60,0
+mismatch_center_dspt_60,0
+mismatch_open_dspt_at_t,0
+mismatch_dclr_str,0
+total_mismatch,0
