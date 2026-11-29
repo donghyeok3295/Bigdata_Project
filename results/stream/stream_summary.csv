@@ -1,0 +1,2 @@
+n_batches,total_rows,total_events,total_queries,wall_sec,rows_per_sec,latency_p50_sec,latency_p95_sec,max_backlog_files
+366,36096,25223,10873,731.836,49.322,1.082,1.173,1

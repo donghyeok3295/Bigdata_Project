@@ -188,6 +188,8 @@ class Health(BaseModel):
     live_weather: str
     mode: str = "replay"
     last_traffic_at: str | None
+    traffic_links_ok: int | None = None
+    traffic_links_total: int | None = None
     model_features: list[str] = []
     warnings: list[str] = []
 
@@ -206,3 +208,5 @@ class StreamStatus(BaseModel):
     gu_calls_60: dict[str, int | None]
     gu_cong_idx: dict[str, float]
     updated_at: str
+    history_labels: list[str] = []
+    source: str | None = None

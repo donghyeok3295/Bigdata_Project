@@ -1,0 +1,4 @@
+penalty,save_sec_median,save_sec_p90,save_sec_max,save_pct_median,save_pct_p90,pairs_saving_any,pairs_saving_30s,order_changed_pct,top1_changed_pct,contra_len_share_median_pct,routes_using_contra_pct
+1.0,0.84,33.84,294.24,,,52.4,11.8,32.3,5.4,0.0,41.84
+1.5,0.0,19.73,291.01,,,23.22,6.02,19.6,3.2,0.0,21.42
+2.0,0.0,11.5,287.78,,,15.9,4.12,15.5,2.3,0.0,15.12

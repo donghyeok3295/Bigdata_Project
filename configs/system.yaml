@@ -56,6 +56,7 @@ static_dir: 기업튜터링/mockup
 stream:
   status_file: work/stream/status.json
   expected_mode: replay
+  server_results_dir: results/stream   # 서버 Spark 재생 스트림 결과(D-029). 운영 화면에 요약 표시
 
 geocode:
   kakao_key_env: KAKAO_REST_API_KEY

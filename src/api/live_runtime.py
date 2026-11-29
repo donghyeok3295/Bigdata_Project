@@ -6,8 +6,7 @@ import httpx
 import pandas as pd
 
 from src.api.conditions import LiveConditionStore
-from src.traffic.congestion import norm_key
-from src.traffic.live import LiveTraffic, link_to_gu_table
+from src.api.live_links import LiveLinkTraffic, load_link_norm, load_links_table
 from src.weather.live import load_config
 
 log = logging.getLogger(__name__)
@@ -24,9 +23,9 @@ def resolve_mode(sys_cfg: dict) -> str:
 
 
 class LiveCollector:
-    """LiveTraffic.refresh()를 주기적으로 부르는 백그라운드 스레드. 키가 없으면 시작하지 않는다."""
+    """LiveLinkTraffic.refresh()를 주기적으로 부르는 백그라운드 스레드. 키가 없으면 시작하지 않는다."""
 
-    def __init__(self, traffic: LiveTraffic, interval_s: float):
+    def __init__(self, traffic: LiveLinkTraffic, interval_s: float):
         self.traffic = traffic
         self.interval_s = interval_s
         self._stop = threading.Event()
@@ -68,11 +67,15 @@ def build_live(
 ) -> tuple[LiveConditionStore, LiveCollector]:
     """live.yaml과 학습 평소 속도로 실시간 조건 저장소와 수집기를 만든다."""
     cfg = load_config()
-    paths = sys_cfg["paths"]
-    norm = norm_key(pd.read_parquet(paths["speed_norm"]))
-    link_gu = link_to_gu_table(cfg["traffic"]["link_gu_source"])
+    c = cfg["traffic"]
+    try:
+        links = load_links_table(c["links_path"])
+        link_norm = load_link_norm(c["link_norm_path"], set(links["link_id"]))
+    except (OSError, ValueError, KeyError) as exc:
+        log.warning("대표 링크 표를 읽지 못함(%s): 실시간 교통은 평소값", type(exc).__name__)
+        links = pd.DataFrame({"link_id": [], "sgg": []})
+        link_norm = {}
     client = client or httpx.Client()
-    traffic = LiveTraffic(link_gu, norm, holidays, client, cfg, auto_refresh=False)
+    traffic = LiveLinkTraffic(links, link_norm, holidays, client, cfg, auto_refresh=False)
     store = LiveConditionStore(traffic, client, cfg)
-    interval = float(cfg["traffic"]["collect_interval_s"])
-    return store, LiveCollector(traffic, interval)
+    return store, LiveCollector(traffic, float(c["collect_interval_s"]))

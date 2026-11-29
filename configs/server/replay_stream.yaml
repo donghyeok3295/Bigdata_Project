@@ -1,0 +1,33 @@
+# 서버: src/stream/replay_stream.py 설정 (D-029). 재생 구간은 2024 안, 2025 시험 자료는 쓰지 않는다.
+# 처음에는 start/end_exclusive를 하루(예: 2024-06-10 ~ 2024-06-11)로 줄여 시험한다.
+replay_stream:
+  events_path: file:///home/insuham/bigdata/team-work/donghyeok/events_2019_2024   # export_events 결과
+  cohort_path: /clean/ems_cohort
+  batch_activity_path: file:///home/insuham/bigdata/team-work/donghyeok/activity_spark   # activity_spark 출력(대조 기준)
+  base_dir: /home/insuham/bigdata/team-work/donghyeok/replay_stream   # staging/in/out/state/checkpoint/results
+  start: "2024-06-10 00:00:00"
+  end_exclusive: "2024-06-17 00:00:00"
+  test_year: 2025
+  session_timezone: Asia/Seoul
+  window_min: 60
+  dspt_max_lag_min: 180
+  cbk_max_hours: 12        # warmup = 180분 + 12시간 = 15시간
+  chunk_minutes: 30
+  speedup: 900             # 0이면 즉시 모두 투입. 7일 실행 값(배치당 처리 약 0.9초 → 청크 2초 간격)
+  max_wait_sec: 3600
+  shuffle_partitions: 4
+  event_cols:
+    call_id: call_id
+    call_ts: call_ts
+    dspt_ts: dspt_ts
+    cbk_ts: cbk_ts
+    sgg: sgg
+    center_id: center_id
+  cohort_cols:
+    call_id: rlf_rptp_no
+    call_ts: dclr
+    sgg: sgg_nm
+    center_id: center_id
+  self_check:
+    chunk_minutes: 7
+    speedup: 0

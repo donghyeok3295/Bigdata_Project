@@ -284,6 +284,35 @@ def test_health_centers_stream_status(client):
     assert client.get("/geocode", params={"q": "x"}).json()[0]["precise"] is True
 
 
+def test_server_stream_result(tmp_path):
+    from src.api.routes_api import server_stream_result
+
+    assert server_stream_result(None) is None
+    assert server_stream_result(str(tmp_path)) is None
+    pd.DataFrame(
+        [[2, 10, 6, 4, 1.0, 10.0, 0.5, 1.2, 1]],
+        columns=["n_batches", "total_rows", "total_events", "total_queries", "wall_sec",
+                 "rows_per_sec", "latency_p50_sec", "latency_p95_sec", "max_backlog_files"],
+    ).to_csv(tmp_path / "stream_summary.csv", index=False)  # fmt: skip
+    pd.DataFrame({"item": ["n_matched", "total_mismatch"], "value": [4, 0]}).to_csv(
+        tmp_path / "replay_compare.csv", index=False
+    )
+    pd.DataFrame(
+        {
+            "chunk_start": ["2024-06-10 00:00:00", "2024-06-10 00:30:00"],
+            "chunk_end": ["2024-06-10 00:30:00", "2024-06-10 01:00:00"],
+            "n_rows": [4, 6],
+        }
+    ).to_csv(tmp_path / "stream_metrics.csv", index=False)
+    r = server_stream_result(str(tmp_path))
+    assert r["batch_stream_mismatch"] == 0 and r["backlog_batches"] == 1
+    assert r["throughput_history"] == [4.0, 6.0] and r["history_labels"] == [
+        "06-10 00:00",
+        "06-10 00:30",
+    ]
+    assert "2배치" in r["source"] and "신고 4건" in r["source"]
+
+
 def test_health_degraded_when_model_missing(tmp_path):
     sys_cfg = _sys_cfg(tmp_path)
     sys_cfg["model"] = {"run_dir": str(tmp_path / "nope"), "label": "x"}
