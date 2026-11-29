@@ -204,11 +204,12 @@
       </div>
 
       <div class="lane">
-        <div class="lane-h"><b>배포</b><span>재현 가능한 실행</span></div>
+        <div class="lane-h"><b>검증</b><span>서버 Spark 대조 · 테스트</span></div>
         <div class="flow">
-          <div class="node"><b>Docker Compose</b><span>pipeline / stream / app</span></div>
-          <div class="node"><b>GitHub Actions</b><span>검사·테스트·이미지 빌드</span></div>
-          <div class="node"><b>Kubernetes</b><span>kind 클러스터에 API 배포</span></div>
+          <div class="node"><b>활동량 대조</b><span>Spark 배치 = 로컬 계산<br>전 행 일치</span></div>
+          <div class="node"><b>스트림 대조</b><span>7일 재생 신고 10,873건<br>배치와 불일치 0</span></div>
+          <div class="node"><b>경로 피처 대조</b><span>서버 재계산 267만 행<br>전 행 일치</span></div>
+          <div class="node"><b>시험 1회</b><span>freeze-v1 동결 후<br>2025 한 번 평가</span></div>
         </div>
       </div>
 

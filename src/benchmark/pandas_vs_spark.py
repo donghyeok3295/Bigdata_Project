@@ -141,6 +141,8 @@ def run_activity_spark(spark: object, b: dict, out_path: str) -> tuple[int, int]
     ev = spark.read.parquet(spark_uri(b["activity"]["events_path"])).select(
         F.to_timestamp("call_ts").alias("call_ts"),
         F.to_timestamp("dspt_ts").alias("dspt_ts"),
+        # activity_spark.compute_activity는 복귀 전 출동기록(G5)도 함께 센다. pandas보다 일이 많아 Spark에 불리한 비교다
+        F.to_timestamp("cbk_ts").alias("cbk_ts"),
         "sgg",
         "center_id",
     )
