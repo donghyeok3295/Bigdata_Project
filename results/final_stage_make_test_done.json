@@ -1,0 +1,6 @@
+{
+ "done_at": "2026-11-29T01:06:04",
+ "stage": "make_test",
+ "rows": 517895,
+ "path": "data\\splits_v3\\train2019-2022_calib1-12\\test.parquet"
+}

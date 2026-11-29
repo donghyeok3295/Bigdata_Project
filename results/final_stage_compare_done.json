@@ -1,0 +1,6 @@
+{
+ "done_at": "2026-11-29T01:41:50",
+ "stage": "compare",
+ "manifest": "configs/freeze_v1.yaml",
+ "n_delta_rows": 264
+}
