@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8분 도착 확률 비교</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <div class="logo">119</div>
+    <div>
+      <h1>8분 내 도착 확률 비교</h1>
+      <p>서울 119 구급 기록 2019–2024 학습·보정 · 2025 시험 1회 평가</p>
+    </div>
+  </div>
+  <nav class="tabs">
+    <button data-tab="compare" class="active">센터 비교</button>
+    <button data-tab="ops">운영 대시보드</button>
+    <button data-tab="pipe">파이프라인</button>
+  </nav>
+  <div class="badges">
+    <span class="badge mock">예시 데이터</span>
+  </div>
+</header>
+
+<main>
+  <!-- 1. 센터 비교 -->
+  <section id="tab-compare" class="tab active">
+    <aside class="panel left">
+      <div class="block">
+        <label class="lbl">신고 위치</label>
+        <div class="search">
+          <input id="addr" list="addrList" placeholder="주소·장소·구 이름 (예: 강남역, 마포구)" value="강남역" autocomplete="off">
+          <button id="addrBtn">검색</button>
+        </div>
+        <datalist id="addrList"></datalist>
+        <div class="addr-msg" id="addrMsg">강남역 · 서울특별시 강남구 강남대로 396</div>
+        <div class="results" id="addrResults" hidden></div>
+        <p class="hint">또는 지도를 클릭하세요</p>
+        <div class="loc" id="locText">-</div>
+      </div>
+
+      <div class="block">
+        <label class="lbl">신고 접수 시각</label>
+        <div class="loc" id="tsText">-</div>
+        <p class="hint">신고가 들어온 시점의 현재 시각으로 자동 설정됩니다</p>
+      </div>
+
+      <div class="block live">
+        <label class="lbl">실시간 입력</label>
+        <div class="kv"><span>정체 지수 (신고 구)</span><b id="congV">-</b></div>
+        <div class="sub" id="congSrc">-</div>
+        <div class="na-note" id="congNa" hidden></div>
+        <div class="na-note" id="linkNote" hidden></div>
+        <div class="kv"><span>3시간 강수(ASOS)</span><b id="rainV">-</b></div>
+        <div class="sub">ASOS 108 · 직전 완결 3시간 블록</div>
+        <div class="na-note" id="rainNa" hidden></div>
+        <div class="kv" id="guOpenRow"><span>관내 센터 출동 중 기록 수</span><span><input type="number" id="guOpenIn" min="0" step="1" class="mini" style="width:64px"> <button id="guOpenReset" class="mini" hidden>기본값</button></span></div>
+        <div class="sub" id="guOpenSrc">-</div>
+        <div class="na-note" id="guOpenNa" hidden></div>
+        <div class="warn" id="liveWarn" hidden></div>
+      </div>
+
+      <div class="block scenario" id="scenario" hidden>
+        <label class="lbl">시연 시나리오 <span class="chip ghost">목업 전용</span></label>
+        <div class="kv"><span>실시간 수집 연결</span><label class="switch"><input type="checkbox" id="liveOn" checked><span></span></label></div>
+        <div class="kv"><span>강수 가정</span>
+          <select id="rain" class="mini">
+            <option value="0">0.0 mm</option>
+            <option value="2">2.0 mm 약한 비</option>
+            <option value="12">12.0 mm 강한 비</option>
+          </select>
+        </div>
+        <p class="hint">실제 백엔드에 연결하면 이 칸은 사라지고 수집기 값이 그대로 표시됩니다</p>
+      </div>
+    </aside>
+
+    <div class="mapwrap">
+      <div id="map"></div>
+      <div class="map-legend">
+        <div class="srow">
+          <span class="lg-title" style="margin:0">구 정체 지수 표시</span>
+          <label class="switch"><input type="checkbox" id="showCong"><span></span></label>
+        </div>
+        <div class="lg-bar"></div>
+        <div class="lg-scale"><span>0.65 정체</span><span>1.0 평소 (실제/평소 속도)</span></div>
+        <div class="lg-title" style="margin-top:10px">구급차 경로 (도로별 현재 속도)</div>
+        <div class="lg-items">
+          <span><i class="sw" style="background:#12a150"></i>원활</span>
+          <span><i class="sw" style="background:#f59e0b"></i>서행</span>
+          <span><i class="sw" style="background:#e5383b"></i>정체</span>
+          <span><i class="ln"></i>일반 차량 경로</span>
+        </div>
+        <div class="lg-items">
+          <span><i class="dot j"></i>관할 센터</span>
+          <span><i class="dot c"></i>후보 센터</span>
+          <span><i class="dot o"></i>기타 센터</span>
+        </div>
+      </div>
+    </div>
+
+    <aside class="panel right">
+      <div class="rhead">
+        <div>
+          <h2>후보 센터</h2>
+          <p class="hint">가까운 후보와 관할 센터를 8분 내 도착 확률 순으로 비교 (관할 센터는 붉은 표시)</p>
+        </div>
+        <span class="chip" id="modelChip">모델</span>
+      </div>
+      <div class="summary" id="summary"></div>
+      <div class="why" id="why" hidden></div>
+      <p class="hint" id="levelNote">양호·주의·위험 등급은 <b>임시 경계</b>이며 근거 확정 전입니다</p>
+      <div id="cards"></div>
+
+      <div class="detail" id="detail"></div>
+
+      <details class="api">
+        <summary>API 응답 보기 · <code>POST /compare</code></summary>
+        <pre id="apiJson"></pre>
+      </details>
+    </aside>
+  </section>
+
+  <!-- 2. 운영 대시보드 -->
+  <section id="tab-ops" class="tab">
+    <div class="ops-bar">
+      <div class="ops-filter">
+        <span class="chip" id="opsMode">재생 모드</span>
+        <span class="chip">최근 60분</span>
+        <span class="chip ghost">자동 새로고침 5초</span>
+      </div>
+      <div class="sub">마지막 갱신 <b id="opsUpdated">-</b></div>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><span>처리량</span><b id="kThr">-</b><em>행/초</em></div>
+      <div class="kpi"><span>반영 지연 p95</span><b id="kLat">-</b><em>초</em></div>
+      <div class="kpi"><span>적체 최대</span><b id="kLag">-</b><em>배치</em></div>
+      <div class="kpi"><span>배치·스트림 집계 불일치</span><b id="kDiff">-</b><em>건</em></div>
+      <div class="kpi"><span>API 상태</span><b id="kApi" class="ok">정상</b><em>/health</em></div>
+    </div>
+
+    <div class="grid">
+      <div class="card w7">
+        <div class="ch"><h3>스트림 처리량</h3><span class="sub" id="thrSub">Structured Streaming · 1분 단위</span></div>
+        <div class="cv"><canvas id="cThr"></canvas></div>
+      </div>
+      <div class="card w5">
+        <div class="ch"><h3>구별 정체 지수</h3><span class="sub">직전 완결 시간</span></div>
+        <div id="map2" class="map2"></div>
+      </div>
+      <div class="card w7">
+        <div class="ch"><h3>구별 직전 60분 신고</h3><span class="sub" id="sggSub">상위 10개 구</span></div>
+        <div class="cv"><canvas id="cSgg"></canvas></div>
+      </div>
+      <div class="card w5">
+        <div class="ch"><h3>수집·서비스 상태</h3></div>
+        <table class="status" id="statusTbl"></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. 파이프라인 -->
+  <section id="tab-pipe" class="tab">
+    <div class="pipe">
+      <div class="lane">
+        <div class="lane-h"><b>배치</b><span>PySpark · HDFS</span></div>
+        <div class="flow">
+          <div class="node"><b>원본</b><span>구급 기록 2019–2025<br>문자열로 읽기</span></div>
+          <div class="node"><b>변환</b><span>Parquet 저장<br>시각 결합·자정 보정</span></div>
+          <div class="node split">
+            <div><b>ems_seoul_all</b><span>정제 전 전체 기록<br>→ 도시·구·센터 활동량</span></div>
+            <div><b>ems_cohort</b><span>제외 규칙 적용<br>→ 8분 라벨</span></div>
+          </div>
+          <div class="node"><b>경로 예상 시간</b><span>역추적 후보(거리 띠 ∩ 신고 구)<br>× 링크별 과거 속도</span></div>
+          <div class="node"><b>분할</b><span>train 19–22 · valid 23<br>calib 24 · test 25</span></div>
+          <div class="node"><b>학습·보정</b><span>G1~G4, G6 (가중치 없음)<br>→ 보정기로 확률</span></div>
+        </div>
+      </div>
+
+      <div class="lane">
+        <div class="lane-h"><b>실시간</b><span>수집기 · Structured Streaming</span></div>
+        <div class="flow">
+          <div class="node"><b>수집기</b><span>TOPIS 구별 대표 링크 500개<br>기상청 초단기실황</span></div>
+          <div class="node"><b>정체·링크 속도</b><span>구 정체 지수 + 도로 링크별 속도<br>과거와 같은 함수</span></div>
+          <div class="node"><b>재생기</b><span>2024년 기록을<br>시간 순서대로 재생</span></div>
+          <div class="node"><b>스트리밍</b><span>서버 Spark로 7일 재생, 활동량 5종<br>배치 결과와 전 행 일치</span></div>
+        </div>
+      </div>
+
+      <div class="lane">
+        <div class="lane-h"><b>서비스</b><span>FastAPI · 웹</span></div>
+        <div class="flow">
+          <div class="node"><b>POST /risk</b><span>조건 → 확률·주요 요인</span></div>
+          <div class="node"><b>POST /compare</b><span>위치 → 후보 5곳 순위<br>+ 구급차 경로·예상 시간</span></div>
+          <div class="node"><b>GET /health</b><span>모델·도로망 로드 상태</span></div>
+          <div class="node"><b>웹 화면</b><span>지도·결과 카드<br>면책 문구</span></div>
+        </div>
+      </div>
+
+      <div class="lane">
+        <div class="lane-h"><b>배포</b><span>재현 가능한 실행</span></div>
+        <div class="flow">
+          <div class="node"><b>Docker Compose</b><span>pipeline / stream / app</span></div>
+          <div class="node"><b>GitHub Actions</b><span>검사·테스트·이미지 빌드</span></div>
+          <div class="node"><b>Kubernetes</b><span>kind 클러스터에 API 배포</span></div>
+        </div>
+      </div>
+
+      <div class="rules">
+        <h3>설계 원칙</h3>
+        <ul>
+          <li><b>누출 방지</b> 모든 입력은 신고 시각 이전 정보만 사용 (활동량 [t−60분, t), 정체·강수는 직전 완결값)</li>
+          <li><b>순위 기준</b> 순위는 보정된 확률로만 정한다. 경로 정보는 학습된 피처(G6)로만 확률에 들어가고, 화면의 예상 시간은 설명용</li>
+          <li><b>학습·서비스 일치</b> 모델 입력 경로 시간은 학습 때와 같은 역추적 함수로 만든다</li>
+          <li><b>시험 구간 보호</b> 2025년은 설정 동결 후 한 번만 평가</li>
+          <li><b>장애 대응</b> 실시간 자료가 끊기면 평소값으로 계산하고 화면에 경고</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="disclaimer">
+  연구용 위험 비교이며 실제 출동 지령에 사용하지 않습니다. 확률은 2019–2024년 기록으로 학습·보정한 추정치이며 도착 시간을 보장하지 않습니다.
+</footer>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="config.js"></script>
+<script src="seoul_gu.js" charset="utf-8"></script>
+<script src="examples.js" charset="utf-8"></script>
+<script src="mock/centers.js" charset="utf-8"></script>
+<script src="mock/jurisdiction.js" charset="utf-8"></script>
+<script src="mock/mock-api.js" charset="utf-8"></script>
+<script src="api.js" charset="utf-8"></script>
+<script src="app.js" charset="utf-8"></script>
+</body>
+</html>
