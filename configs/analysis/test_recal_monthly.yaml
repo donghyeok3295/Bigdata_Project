@@ -1,0 +1,17 @@
+# D-036 사전 등록 사후 분석: 2025 시험 자료에 월별 3개월 재보정 적용(단 한 번 실행). 재학습 없음.
+stage_runs: work/stage_runs_v3_train2019-2022_calib1-12_main.json
+splits_dir: data/splits_v3/train2019-2022_calib1-12
+dist: plus
+freeze_tag: freeze-v1
+# 모델 이름은 stage_runs 키. run_override가 있으면 그 폴더를 쓴다(1차 지표 모델).
+models: [lr_g6, lr, g5g]
+primary_model: lr_g6
+run_override: {lr_g6: "models/lr_g6/dplus/20261126_213831"}
+fit_from: "2024-10-01"     # 2025-01 창 재료: 보정 분할 2024-10~12 (2024-01 제외 규칙은 해당 없음)
+window_months: 3
+final_metrics: results/final_metrics.csv
+repro_tol: 1.0e-9
+bootstrap: {n_boot: 1000, seed: 42, ci_level: 0.95}
+out_dir: results/test_recal_monthly
+done_file: DONE.json
+log_file: work/logs/test_recal_monthly.log
