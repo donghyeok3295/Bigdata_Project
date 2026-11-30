@@ -1,0 +1,22 @@
+# 보정 주기 시험(D-035, 보고 전용). 학습된 main run 모델의 보정 전 확률만 쓰며 시험 구간은 열지 않는다.
+stage_runs: work/stage_runs_v3_train2019-2022_calib1-12_main.json
+splits_dir: data/splits_v3/train2019-2022_calib1-12
+dist: plus
+models: [lr, lr_g5g, g5g]
+fit_split: valid          # 2023, 연 1회 보정기와 초반 월별 창의 재료
+eval_split: calib         # 2024
+eval_from: "2024-02-01"   # D-025: 2024-01은 평가·창에서 모두 제외
+forbidden_years: [2025]
+main_train_years: [2019, 2020, 2021, 2022]   # main run 학습 연도(다른 쌍에 쓰면 거부)
+strategies:
+  annual: null            # fit_split 전체
+  monthly_3m: 3
+  monthly_1m: 1
+bootstrap: {n_boot: 1000, seed: 42, ci_level: 0.95}
+out_dir: results/recal_frequency
+log_file: work/logs/recal_frequency.log
+notes:
+  in_sample_ref: "main run 보정기(2024-02~12로 맞춤)를 같은 구간에 적용한 값이라 비교 기준이 아니다"
+  annual: "2023 전체로 맞춘 isotonic을 2024-02~12에 적용"
+  monthly: "대상 월 직전 k개 달(2024-01 제외, 더 앞 달로 채움)로 맞춘 isotonic을 그 달에만 적용"
+  limit: "2024-02~12는 보정기 맞춤·G5g 채택에 쓰인 구간이라 독립 검증이 아니다"

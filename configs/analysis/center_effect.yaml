@@ -1,0 +1,20 @@
+# 센터별 부하 변수 효과(D-033, 보고 전용). 보정 구간(calib)만 쓰며 시험 구간은 열지 않는다.
+runs: work/stage_runs_v3_train2019-2022_calib1-12_main.json
+splits_dir: data/splits_v3/train2019-2022_calib1-12
+split: calib
+calib_from: "2024-02-01"
+dist: plus
+min_rows: 2000
+bootstrap: {n_boot: 1000, seed: 42}
+fdr_alpha: 0.05
+# (후속 단계, 선행 단계): center_dspt_60 / open_dspt_at_t / gu_open_ctr 추가
+pairs:
+  - [g2b, g2a]
+  - [g5, g4]
+  - [g5g, g5]
+families: [lgb, lr]
+stages_config: configs/models/stages.yaml
+tuning_config: configs/models/tuning.yaml
+out: results/center_effect/center_delta_calib2_12.csv
+conditions_ref: results/conditions/conditions_calib2_12.csv
+log: work/logs/center_effect.log

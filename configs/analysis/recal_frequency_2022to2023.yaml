@@ -1,0 +1,31 @@
+# 보정 주기 확인 실험(D-035, 보고 전용): 지연율이 내려간 쌍 2022 보정 -> 2023 평가.
+# main run 모델은 2022를 학습에 썼으므로 쓰지 않고, D-034와 같은 방식으로 2019-2021만으로 LR을 새로 학습한다.
+mode: retrain
+splits_dir: data/splits_v3/train2019-2022_calib1-12
+parts: [train, valid, calib]
+features_yaml: configs/features.yaml
+stage_runs: work/stage_runs_v3_train2019-2022_calib1-12_main.json   # C 값 고정용
+dist: plus
+models:
+  lr: configs/models/lr.yaml
+  lr_g5g: configs/models/lr_g5g.yaml
+exclude_features: [cong_missing]
+first_year: 2019
+train_last_year: 2021
+fit_year: 2022
+eval_year: 2023
+eval_ranges: {full_1-12: null, from_2023-02: "2023-02-01"}
+seed: 42
+forbidden_years: [2025]
+strategies:
+  annual: null
+  monthly_3m: 3
+  monthly_1m: 1
+bootstrap: {n_boot: 1000, seed: 42, ci_level: 0.95}
+rolling_origin_metrics: results/rolling_origin/metrics.csv
+out_dir: results/recal_frequency/pair_2022to2023
+log_file: work/logs/recal_frequency_2022to2023.log
+notes:
+  annual: "2022 전체로 맞춘 isotonic을 2023에 적용(학습 2019-2021)"
+  monthly: "대상 월 직전 k개 달(2022 포함)로 맞춘 isotonic을 그 달에만 적용"
+  limit: "2023은 C 튜닝(valid) 구간이라 독립 검증이 아니다. 모델은 D-034 t=2023 확장 창과 같다"
