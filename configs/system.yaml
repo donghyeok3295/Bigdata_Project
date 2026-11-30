@@ -2,8 +2,8 @@
 mode: replay
 
 model:
-  run_dir: models/lr_g6/dplus/20261126_213831  # D-027 결과 10번 서비스 모델: 모든 모드에서 LR G6 D+ (실시간은 ② 이하, D-026 D6)
-  label: LR-G6/dplus
+  run_dir: models/g5g/dplus/20261125_195615  # D-038 서비스 모델: 논문 주 모델과 같은 LightGBM G5g D+ (이전 LR G6 D+, D-027 결과 10번)
+  label: LGB-G5g/dplus
   baseline_splits_dir: data/splits_v3/train2019-2022_calib1-12  # D-027 v3 분할(train만 사용)
 
 replay:
