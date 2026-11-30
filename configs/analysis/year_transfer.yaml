@@ -1,0 +1,24 @@
+splits_dir: data/splits_v3/train2019-2022_calib1-12
+parts: [train, valid, calib]
+features_yaml: configs/features.yaml
+stage_runs: work/stage_runs_v3_train2019-2022_calib1-12_main.json
+dist: plus
+models:
+  lr: configs/models/lr.yaml
+  lr_g5g: configs/models/lr_g5g.yaml
+years: [2019, 2020, 2021, 2022, 2023, 2024]
+forbidden_years: [2025]
+exclude_features: [cong_missing]
+year_start: {2024: "2024-02-01"}
+split_frac: {train: 0.8, valid: 0.1, test: 0.1}
+seed: 42
+n_boot: 1000
+ci_level: 0.95
+out_dir: results/year_transfer
+log_file: work/logs/year_transfer.log
+notes:
+  diag: "diag는 같은 연도 날짜 무작위 분할의 test 10%이며 시간순 적용보다 낙관적이다"
+  recal: "transfer_recal은 적용 연도 valid 10%로 isotonic을 다시 맞추고 같은 연도 test 10%에서 평가한 값이다. Brier는 적용 연도 안에서만 비교한다"
+  cmp: "d_brier는 Y모델(재보정) 빼기 Z 자기모델(대각선), 같은 test 10%, 날짜 블록 쌍 비교 부트스트랩"
+  level_adj: "transfer_raw는 원래 연도 보정기를 그대로 옮긴 적용 연도 전체 행 결과다. brier_level_adj는 적용 연도 라벨로 logit 절편만 다시 맞춘 오라클 진단이며 성능이 아니다"
+  coefs: "sgg_calls_60과 sgg_dspt_60은 상관 0.96이라 개별 계수로 해석하지 않는다"
