@@ -1,6 +1,7 @@
 import json
 import pickle
 from datetime import date
+from pathlib import Path
 from typing import ClassVar
 
 import lightgbm as lgb
@@ -428,3 +429,61 @@ def test_compare_center_open_dspt_override_and_default(tmp_path, run_dir):
         "/risk", json={"center_id": CENTERS[0], "sgg": "가구", "dist_km": 2, "open_dspt_at_t": 2}
     )
     assert risk.status_code == 200
+
+
+def _synthetic_rows(model: ModelService, n: int = 40) -> pd.DataFrame:
+    rng = np.random.default_rng(1)
+    rows = pd.DataFrame(
+        {
+            "hour": rng.integers(0, 24, n),
+            "dow": rng.integers(0, 7, n),
+            "month": rng.integers(1, 13, n),
+            "is_holiday": rng.integers(0, 2, n),
+            "out_of_jur": rng.integers(0, 2, n).astype(float),
+            "dist_km": rng.integers(0, 9, n).astype(float),
+            "center_id": rng.choice(CENTERS[:7], n),
+            "sgg": rng.choice(["가구", "나구"], n),
+        }
+    )
+    return fix_categories(rows, model.categories)
+
+
+def test_predict_scores_matches_p_ontime(run_dir):
+    model = ModelService(run_dir)
+    rows = _synthetic_rows(model)
+    raw, p = model.predict_scores(rows)
+    assert np.allclose(p, model.predict_p_ontime(rows))
+    assert ((raw >= 0) & (raw <= 1)).all() and ((p >= 0) & (p <= 1)).all()
+    with pytest.raises(KeyError):
+        model.predict_scores(rows.drop(columns=["dist_km"]))
+
+
+def test_compare_raw_score_fields(client, run_dir):
+    from src.models.calibrate import apply_calibrator
+
+    cal = pickle.loads((Path(run_dir) / "calibrator.pkl").read_bytes())
+    cands = _compare(client).json()["candidates"]
+    known = [c for c in cands if c["p_ontime"] is not None]
+    assert known
+    for c in known:
+        assert 0.0 <= c["p_ontime_raw"] <= 1.0
+        expect = 1.0 - float(apply_calibrator(cal, np.array([1.0 - c["p_ontime_raw"]]))[0])
+        assert c["p_ontime"] == pytest.approx(expect)
+    assert all(c["p_ontime_raw"] is None for c in cands if c["p_ontime"] is None)
+    ps = [c["p_ontime"] for c in known]
+    assert ps == sorted(ps, reverse=True)
+
+
+def test_isotonic_preserves_order(run_dir):
+    model = ModelService(run_dir)
+    raw, p = model.predict_scores(_synthetic_rows(model, 80))
+    order = np.argsort(raw)
+    assert (np.diff(p[order]) >= -1e-12).all()
+
+
+def test_top_factors_have_baseline(client, run_dir):
+    model = ModelService(run_dir)
+    for c in _compare(client).json()["candidates"]:
+        for f in c["top_factors"]:
+            assert f["feature"] in model.required
+            assert f["baseline"] == model.baseline[f["feature"]]
