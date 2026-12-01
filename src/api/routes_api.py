@@ -343,8 +343,9 @@ def compare(req: CompareRequest, request: Request) -> CompareResponse:
     diag = rows.attrs.get("route_diag") or [{}] * len(rows)
     known = np.array([ctx.model.is_known_center(c) for c in cand["center_id"]], dtype=bool)
     p = np.full(len(cand), np.nan)
+    p_raw = np.full(len(cand), np.nan)
     if known.any():
-        p[known] = ctx.model.predict_p_ontime(rows[known])
+        p_raw[known], p[known] = ctx.model.predict_scores(rows[known])
     n_unseen = int((~known).sum())
     if n_unseen:
         warnings.append(
@@ -367,6 +368,7 @@ def compare(req: CompareRequest, request: Request) -> CompareResponse:
                 "lat": float(r.lat),
                 "lon": float(r.lon),
                 "p_ontime": float(p[i]) if ok else None,
+                "p_ontime_raw": float(p_raw[i]) if ok else None,
                 "risk_level": risk_level(float(p[i]), cfg) if ok else UNDECIDABLE,
                 "dist_km": dist_km,
                 "is_jurisdiction": r.center_id in jur["center_ids"],

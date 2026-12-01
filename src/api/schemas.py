@@ -23,6 +23,7 @@ class Factor(BaseModel):
 
     feature: str
     value: float | str | None = None
+    baseline: float | str | None = None
     direction: str | None = None
     contribution_pp: float | None = None
 
@@ -127,6 +128,7 @@ class Candidate(BaseModel):
     lat: float
     lon: float
     p_ontime: float | None
+    p_ontime_raw: float | None = None  # 보정 전 점수(설명용). 순위·위험 등급에 쓰지 않음
     risk_level: str
     dist_km: int | None
     is_jurisdiction: bool

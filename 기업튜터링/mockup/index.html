@@ -6,7 +6,7 @@
 <title>8분 도착 확률 비교</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=20261201k">
 </head>
 <body>
 
@@ -15,11 +15,12 @@
     <div class="logo">119</div>
     <div>
       <h1>8분 내 도착 확률 비교</h1>
-      <p>서울 119 구급 기록 2019–2024 학습·보정 · 2025 시험 1회 평가</p>
+      <p>서울 119 구급 기록 · 2019–22 학습 · 2023 검증 · 2024 보정 · 2025 시험(동결 후 평가, 사후 분석은 결정 기록에 공개)</p>
     </div>
   </div>
   <nav class="tabs">
     <button data-tab="compare" class="active">센터 비교</button>
+    <button data-tab="model">모델</button>
     <button data-tab="ops">운영 대시보드</button>
     <button data-tab="pipe">파이프라인</button>
   </nav>
@@ -57,12 +58,14 @@
         <div class="sub" id="congSrc">-</div>
         <div class="na-note" id="congNa" hidden></div>
         <div class="na-note" id="linkNote" hidden></div>
-        <div class="kv"><span>3시간 강수(ASOS)</span><b id="rainV">-</b></div>
-        <div class="sub">ASOS 108 · 직전 완결 3시간 블록</div>
+        <div class="kv"><span>3시간 강수</span><b id="rainV">-</b></div>
+        <div class="sub" id="rainSrc">-</div>
         <div class="na-note" id="rainNa" hidden></div>
         <div class="kv" id="guOpenRow"><span>관내 센터 출동 중 기록 수</span><span><input type="number" id="guOpenIn" min="0" step="1" class="mini" style="width:64px"> <button id="guOpenReset" class="mini" hidden>기본값</button></span></div>
         <div class="sub" id="guOpenSrc">-</div>
         <div class="na-note" id="guOpenNa" hidden></div>
+        <div class="kv"><span>거리·시간·관외 출동</span></div>
+        <div class="sub">입력한 신고 위치·시각에서 계산 (도로 거리, 관할 구역)</div>
         <div class="warn" id="liveWarn" hidden></div>
       </div>
 
@@ -126,23 +129,28 @@
     </aside>
   </section>
 
+  <!-- 모델 -->
+  <section id="tab-model" class="tab">
+    <div class="model" id="modelBody"><p class="hint">모델 요약을 불러오는 중…</p></div>
+  </section>
+
   <!-- 2. 운영 대시보드 -->
   <section id="tab-ops" class="tab">
     <div class="ops-bar">
       <div class="ops-filter">
         <span class="chip" id="opsMode">재생 모드</span>
-        <span class="chip">최근 60분</span>
         <span class="chip ghost">자동 새로고침 5초</span>
       </div>
       <div class="sub">마지막 갱신 <b id="opsUpdated">-</b></div>
     </div>
 
+    <div class="ops-sec"><b>스트리밍 검증 결과</b><span>서버 Spark Structured Streaming · 2024년 7일 재생 · 고정 결과 (실시간 119 신고 자료는 공개되지 않아 실시간 스트림은 없음)</span></div>
     <div class="kpis">
       <div class="kpi"><span>처리량</span><b id="kThr">-</b><em>행/초</em></div>
       <div class="kpi"><span>반영 지연 p95</span><b id="kLat">-</b><em>초</em></div>
       <div class="kpi"><span>적체 최대</span><b id="kLag">-</b><em>배치</em></div>
       <div class="kpi"><span>배치·스트림 집계 불일치</span><b id="kDiff">-</b><em>건</em></div>
-      <div class="kpi"><span>API 상태</span><b id="kApi" class="ok">정상</b><em>/health</em></div>
+      <div class="kpi"><span>API 상태</span><b id="kApi" class="ok">정상</b><em>/health · 현재</em></div>
     </div>
 
     <div class="grid">
@@ -151,11 +159,11 @@
         <div class="cv"><canvas id="cThr"></canvas></div>
       </div>
       <div class="card w5">
-        <div class="ch"><h3>구별 정체 지수</h3><span class="sub">직전 완결 시간</span></div>
+        <div class="ch"><h3>구별 정체 지수</h3><span class="sub" id="congMapSub">직전 완결 시간</span></div>
         <div id="map2" class="map2"></div>
       </div>
       <div class="card w7">
-        <div class="ch"><h3>구별 직전 60분 신고</h3><span class="sub" id="sggSub">상위 10개 구</span></div>
+        <div class="ch"><h3>정체가 심한 구 10곳 · 직전 완결 시간</h3><span class="sub" id="sggSub">모델 입력 cong_idx</span></div>
         <div class="cv"><canvas id="cSgg"></canvas></div>
       </div>
       <div class="card w5">
@@ -167,62 +175,82 @@
 
   <!-- 3. 파이프라인 -->
   <section id="tab-pipe" class="tab">
-    <div class="pipe">
-      <div class="lane">
-        <div class="lane-h"><b>배치</b><span>PySpark · HDFS</span></div>
-        <div class="flow">
-          <div class="node"><b>원본</b><span>구급 기록 2019–2025<br>문자열로 읽기</span></div>
-          <div class="node"><b>변환</b><span>Parquet 저장<br>시각 결합·자정 보정</span></div>
-          <div class="node split">
-            <div><b>ems_seoul_all</b><span>정제 전 전체 기록<br>→ 도시·구·센터 활동량</span></div>
-            <div><b>ems_cohort</b><span>제외 규칙 적용<br>→ 8분 라벨</span></div>
+    <div class="pv">
+      <div class="pvhead">
+        <h2>7년치 구급 출동 기록을 HDFS와 Spark로 처리했습니다</h2>
+        <p>서울 119 구급 출동 2019–2025 · 팀 서버 HDFS + Spark(단일 서버)</p>
+      </div>
+
+      <div class="pvflow">
+        <div class="pvs">
+          <div class="pvi"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/></svg></div>
+          <em>① 원본</em><b>361만 건</b><span>구급 출동 기록 7년</span>
+        </div>
+        <i class="pva"></i>
+        <div class="pvs">
+          <div class="pvi"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="2.5"/><path d="M5 6v6c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6M5 12v6c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-6"/></svg></div>
+          <em>② HDFS 저장</em><b>Parquet</b><span>연도별로 나눠 저장</span>
+        </div>
+        <i class="pva"></i>
+        <div class="pvs">
+          <div class="pvi"><svg viewBox="0 0 24 24"><path d="M4 5h16l-6 7v6l-4 2v-8z"/></svg></div>
+          <em>③ Spark 정제</em><b>334만 건</b><span>시각이 모호한 기록 제외</span>
+        </div>
+        <i class="pva"></i>
+        <div class="pvs">
+          <div class="pvi"><svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2"/><circle cx="12" cy="12" r="3.5"/></svg></div>
+          <em>④ Spark 피처 계산</em><b>283만 행</b><span>23초 · 신고마다 직전 60분 출동 부하</span>
+        </div>
+        <i class="pva"></i>
+        <div class="pvs">
+          <div class="pvi"><svg viewBox="0 0 24 24"><path d="M12 3l3 5h-6zM7 10l3 5H4zM17 10l3 5h-6zM12 15v6M7 15v3M17 15v3"/></svg></div>
+          <em>⑤ 모델 학습·보정</em><b>LightGBM</b><span>2019–22 학습 · 2024 보정</span>
+        </div>
+        <i class="pva"></i>
+        <div class="pvs hl">
+          <div class="pvi"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div>
+          <em>⑥ 웹 서비스</em><b>8분 내 도착 확률</b><span>실시간 교통·기상 API 반영</span>
+        </div>
+      </div>
+
+      <div class="pvrow">
+        <div class="pvcard">
+          <h3>검증: 같은 계산을 다른 방법으로 다시 돌려 비교</h3>
+          <div class="pvchk"><b>0건</b><span><strong>Spark 활동량 = 로컬 계산</strong>학습·검증·보정 2,226,310행 비교</span></div>
+          <div class="pvchk"><b>0건</b><span><strong>경로 피처 서버 재계산 = 로컬</strong>2,667,738행 비교</span></div>
+          <div class="pvchk"><b>0건</b><span><strong>Spark 스트리밍 = 배치</strong>7일 재생 신고 10,873건 비교</span></div>
+          <p class="pvnote">숫자는 불일치 건수입니다.</p>
+        </div>
+        <div class="pvcard">
+          <h3>실시간: 지금의 교통·기상을 받아 확률 계산</h3>
+          <div class="pvlive">
+            <div><b>TOPIS 도로 속도 API</b><span>구별 대표 링크 500개 → 구 정체 지수</span></div>
+            <div><b>기상청 초단기실황 API</b><span>1시간 강수 → 3시간 누적 강수</span></div>
+            <div class="off"><b>119 출동 기록</b><span>실시간 공개 자료 없음 → 평소값 또는 입력값</span></div>
           </div>
-          <div class="node"><b>경로 예상 시간</b><span>역추적 후보(거리 띠 ∩ 신고 구)<br>× 링크별 과거 속도</span></div>
-          <div class="node"><b>분할</b><span>train 19–22 · valid 23<br>calib 24 · test 25</span></div>
-          <div class="node"><b>학습·보정</b><span>G1~G4, G6 (가중치 없음)<br>→ 보정기로 확률</span></div>
+          <p class="pvnote">재생 모드에서는 같은 자리에 2024년 기록을 시간 순서대로 넣습니다.</p>
         </div>
       </div>
 
-      <div class="lane">
-        <div class="lane-h"><b>실시간</b><span>수집기 · Structured Streaming</span></div>
-        <div class="flow">
-          <div class="node"><b>수집기</b><span>TOPIS 구별 대표 링크 500개<br>기상청 초단기실황</span></div>
-          <div class="node"><b>정체·링크 속도</b><span>구 정체 지수 + 도로 링크별 속도<br>과거와 같은 함수</span></div>
-          <div class="node"><b>재생기</b><span>2024년 기록을<br>시간 순서대로 재생</span></div>
-          <div class="node"><b>스트리밍</b><span>서버 Spark로 7일 재생, 활동량 5종<br>배치 결과와 전 행 일치</span></div>
-        </div>
-      </div>
-
-      <div class="lane">
-        <div class="lane-h"><b>서비스</b><span>FastAPI · 웹</span></div>
-        <div class="flow">
-          <div class="node"><b>POST /risk</b><span>조건 → 확률·주요 요인</span></div>
-          <div class="node"><b>POST /compare</b><span>위치 → 후보 5곳 순위<br>+ 구급차 경로·예상 시간</span></div>
-          <div class="node"><b>GET /health</b><span>모델·도로망 로드 상태</span></div>
-          <div class="node"><b>웹 화면</b><span>지도·결과 카드<br>면책 문구</span></div>
-        </div>
-      </div>
-
-      <div class="lane">
-        <div class="lane-h"><b>검증</b><span>서버 Spark 대조 · 테스트</span></div>
-        <div class="flow">
-          <div class="node"><b>활동량 대조</b><span>Spark 배치 = 로컬 계산<br>전 행 일치</span></div>
-          <div class="node"><b>스트림 대조</b><span>7일 재생 신고 10,873건<br>배치와 불일치 0</span></div>
-          <div class="node"><b>경로 피처 대조</b><span>서버 재계산 267만 행<br>전 행 일치</span></div>
-          <div class="node"><b>시험 1회</b><span>freeze-v1 동결 후<br>2025 한 번 평가</span></div>
-        </div>
-      </div>
-
-      <div class="rules">
-        <h3>설계 원칙</h3>
-        <ul>
+      <details class="pvmore"><summary>자세한 수치와 설계 원칙</summary>
+        <table class="pvt">
+          <tr><th>단계</th><th>내용</th></tr>
+          <tr><td>원본</td><td>서울 구급 기록 2019–2025 3,613,740건 · 71개 열 · 문자열로 읽어 결측 처리</td></tr>
+          <tr><td>정제</td><td>취소 → 시각 결측 → 0분 이하·역전 → 180분 초과 순으로 제외 → 3,345,090건(ems_cohort). 활동량은 정제 전 전체 기록(ems_seoul_all)에서 셈</td></tr>
+          <tr><td>피처</td><td>Spark SQL 윈도 함수로 도시·구·센터 활동량 2,827,060행 23.1초 · 경로 예상 시간은 역추적 후보 × 링크별 과거 속도(서버 재계산 2,667,738행)</td></tr>
+          <tr><td>분할</td><td>학습 2019–22 1,595,313 · 검증 2023 528,147 · 보정 2024 544,278 · 시험 2025 517,895(freeze-v1 동결 후 평가)</td></tr>
+          <tr><td>모델</td><td>G0~G6 단계 비교(가중치 없음) → 서비스 LightGBM G5g + 등위 회귀 보정</td></tr>
+          <tr><td>서비스</td><td>FastAPI: POST /compare(위치 → 후보 순위), POST /risk(조건 → 확률·요인), GET /health · 웹 지도·카드</td></tr>
+        </table>
+        <ul class="pvrules">
           <li><b>누출 방지</b> 모든 입력은 신고 시각 이전 정보만 사용 (활동량 [t−60분, t), 정체·강수는 직전 완결값)</li>
-          <li><b>순위 기준</b> 순위는 보정된 확률로만 정한다. 경로 정보는 학습된 피처(G6)로만 확률에 들어가고, 화면의 예상 시간은 설명용</li>
-          <li><b>학습·서비스 일치</b> 모델 입력 경로 시간은 학습 때와 같은 역추적 함수로 만든다</li>
-          <li><b>시험 구간 보호</b> 2025년은 설정 동결 후 한 번만 평가</li>
+          <li><b>순위 기준</b> 순위는 보정된 확률로만 정한다. 서비스 모델(G5g)은 경로 정보를 쓰지 않으며, 지도의 경로와 예상 시간은 설명용</li>
+          <li><b>정체 지수</b> 재생 모드는 학습과 같은 함수, 실시간 모드는 구별 대표 링크 500개로 근사(D-030)</li>
+          <li><b>시험 구간 보호</b> 2025년은 설정 동결 후에만 평가</li>
           <li><b>장애 대응</b> 실시간 자료가 끊기면 평소값으로 계산하고 화면에 경고</li>
+          <li><b>환경</b> 서버 한 대(local[4])이며 분산 확장 효과는 주장하지 않는다. 같은 서버에서 280만 행은 pandas 12.8초, Spark 25.8초</li>
         </ul>
-      </div>
+      </details>
     </div>
   </section>
 </main>
@@ -240,6 +268,6 @@
 <script src="mock/jurisdiction.js" charset="utf-8"></script>
 <script src="mock/mock-api.js" charset="utf-8"></script>
 <script src="api.js" charset="utf-8"></script>
-<script src="app.js" charset="utf-8"></script>
+<script src="app.js?v=20261201k" charset="utf-8"></script>
 </body>
 </html>

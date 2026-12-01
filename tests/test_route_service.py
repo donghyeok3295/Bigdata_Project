@@ -181,6 +181,8 @@ def test_turnout_table_uses_train_years_and_falls_back():
 def test_system_config_points_to_lgb_g5g():
     cfg = load_yaml("configs/system.yaml")
     assert cfg["turnout_typical"]["min_n"] > 0
-    assert cfg["model"]["label"] == "LGB-G5g/dplus" and "models/g5g/dplus" in cfg["model"]["run_dir"]
+    assert (
+        cfg["model"]["label"] == "LGB-G5g/dplus" and "models/g5g/dplus" in cfg["model"]["run_dir"]
+    )
     # 동결 당시 기록(D-038 6번)은 그대로 둔다
     assert load_yaml("configs/models/stages.yaml")["service_model"]["model"] == "lr_g6"
