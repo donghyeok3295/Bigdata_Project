@@ -24,4 +24,10 @@ testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 100
-extend-exclude = ["coursework", "notebooks", "mockup", "lecture"]
+# 서버 전처리 코드는 서버에서 실행한 그대로 둔다(ems.py가 자기 파일 해시로 산출물 버전을 확인한다)
+extend-exclude = [
+    "coursework", "notebooks", "mockup", "lecture",
+    "src/pipeline/ems.py", "src/pipeline/speed.py", "src/pipeline/references.py",
+    "src/pipeline/audit.py", "src/pipeline/run.py", "src/pipeline/execute_notebook.py",
+    "src/weather/fetch_asos.py",
+]
