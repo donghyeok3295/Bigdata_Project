@@ -1,0 +1,25 @@
+years: [2019, 2020, 2021, 2022, 2023, 2024, 2025]
+train_years: [2019, 2020, 2021, 2022]
+timezone: Asia/Seoul
+kernel_name: ist-bigdata
+jupyter_data_directory: ../../var/jupyter/share/jupyter
+spark_driver_memory: 12g
+spark_master: local[12]
+seoul_name: 서울특별시
+ems_source: raw/구급 현황_{year}_전국.csv
+ems_hdfs_source: /raw/ems/{year}/*.csv
+ems_hdfs_all: /clean/ems_all/year={year}
+ems_hdfs_seoul: /clean/ems_seoul_all/year={year}
+ems_hdfs_cohort: /clean/ems_cohort/year={year}
+work_directory: work
+report_directory: results/preprocessing
+label_cutoff_minutes: 8
+response_cap_minutes: 180
+distance_cap_km: 100
+distance_out_of_range_km: 6
+return_cap_hours: 12
+speed_workers: 10
+speed_chunk_rows: 10000
+speed_metadata_columns: [일자, 요일, 도로명, 링크아이디, 시점명, 종점명, 방향, 거리, 차선수, 기능유형구분, 도심/외곽구분, 권역구분]
+weather_source_directory: raw/weather/asos108
+weather_bad_quality_flags: ['1', '9']

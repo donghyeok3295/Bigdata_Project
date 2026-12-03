@@ -1,0 +1,13 @@
+endpoint: https://apis.data.go.kr/1360000/AsosHourlyInfoService/getWthrDataList
+source_page: https://www.data.go.kr/data/15057210/openapi.do
+station_id: 108
+start_year: 2019
+end_year: 2025
+timezone: Asia/Seoul
+page_size: 999
+timeout_seconds: 30
+max_attempts: 4
+request_delay_seconds: 0.15
+env_file: .env
+raw_directory: raw/weather/asos108
+report_file: results/weather-acquisition.json
