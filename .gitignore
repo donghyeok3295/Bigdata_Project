@@ -15,6 +15,11 @@ __pycache__/
 .ipynb_checkpoints/
 .env
 venv/
+.venv/
+node_modules/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
 
 # 윈도우
 Thumbs.db
@@ -32,3 +37,14 @@ results/*.bak_*
 
 # 최종 제출 폴더(원본 데이터 포함, D-040)
 발표자료/최종제출/
+발표자료/최종제출_zip/
+
+# 공개 저장소에 올리지 않는 로컬 전용 자료 (수업 과제, 작업 규칙, 진행 기록, 발표 자료)
+coursework/
+CLAUDE.md
+CLAUDE.local.md
+docs/07_교수님_피드백.md
+docs/03_협업_가이드.md
+docs/harness/
+docs/progress/
+발표자료/

@@ -443,8 +443,8 @@ function processHtml(x) {
     live.gu_open_ctr != null ? `구 출동 중 ${fmtVal(live.gu_open_ctr)}건` : "",
     live.cong_idx != null ? `정체 ${live.cong_idx.toFixed(2)}` : "",
     live.rain_3h_mm != null ? `강수 ${live.rain_3h_mm.toFixed(1)}mm` : "",
-  ].filter(Boolean).join(" · ");
-  const brief = sourceBrief(live);
+  ].filter(Boolean).map((t) => t.replace(/ /g, "\u00a0")).join(" · ");
+  const brief = sourceBrief(live).split(" · ").map((t) => t.replace(/ /g, "\u00a0")).join(" · ");
   const cal = sm && sm.service.calibration;
   const calTip = cal
     ? `${cal.fit_from}부터 2024년 말까지 ${cal.n.toLocaleString("ko-KR")}건의 실제 도착 비율에 맞춤 · 연 1회 · 점수 순서는 뒤집히지 않음(같은 확률로 묶일 수 있음)`
