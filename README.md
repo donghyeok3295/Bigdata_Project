@@ -8,7 +8,7 @@
 ![LightGBM](https://img.shields.io/badge/LightGBM-2E8B57?style=flat-square)
 ![scikit-learn](https://img.shields.io/badge/scikit--learn-F7931E?style=flat-square&logo=scikitlearn&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)
-![Leaflet](https://img.shields.io/badge/Leaflet-199900?style=flat-square&logo=leaflet&logoColor=white)
+![MapLibre GL](https://img.shields.io/badge/MapLibre_GL-396CB2?style=flat-square&logo=maplibre&logoColor=white)
 ![pytest](https://img.shields.io/badge/pytest-0A9EDC?style=flat-square&logo=pytest&logoColor=white)
 
 ![시연: 신고 한 건이 확률로 바뀌는 과정](docs/images/demo.gif)
@@ -17,7 +17,7 @@
 
 ## 핵심 결과
 
-- **배치·스트림·서비스 피처 일치**: Spark 윈도 함수로 계산한 활동량 2,827,060행이 로컬 계산과 불일치 0건. Structured Streaming 7일 재생도 신고 10,873건에서 배치와 불일치 0건, 지연 p95 1.17초.
+- **배치·스트림·서비스 피처 일치**: Spark 윈도 함수로 계산한 활동량 중 학습·검증·보정 2,226,310행을 로컬 계산과 행 단위로 대조해 불일치 0건. Structured Streaming 7일 재생도 신고 10,873건에서 배치와 불일치 0건, 지연 p95 1.17초.
 - **2025 시험 구간, 사전 계획 평가(동결 후 1회, 517,895건)**: 연 1회 보정 기준 Brier 0.2132. 기준률만 쓰는 예측(0.2497)보다 14.6% 낮음. 다만 평균 예측 47.6% 대 실제 51.8%로 4.2%p 어긋남.
 - **사후 분석(시험 결과를 본 뒤 추가)**: 보정 주기를 2022~2024 자료로만 비교해 "매달 직전 3개월 재보정"을 고르고, 사전 등록 후 2025에 한 번 적용. Brier 0.2116, 평균 예측 51.2%로 차이 0.6%p. 근거: [results/test_recal_monthly/metrics.csv](results/test_recal_monthly/metrics.csv)의 `g5g` 행.
 - **데이터 품질 문제 5건 이상을 발견해 규칙으로 처리**: 2024-01 중복 기록, 2024-02 조직 코드 변경, 기상 QC 코드 안내 오류 등.
@@ -44,7 +44,7 @@ flowchart LR
     end
     subgraph 서비스
         D1[FastAPI /compare]
-        D2[Leaflet 웹<br/>센터별 확률 비교]
+        D2[MapLibre GL 웹<br/>센터별 확률 비교]
     end
     S1[Structured Streaming<br/>재생 스트림] -.배치와 전 행 대조.-> B2
     A1 --> B1 --> B2 --> C1
@@ -71,7 +71,7 @@ flowchart LR
 | 모델 | LightGBM, 로지스틱 회귀 | 범주·비선형 처리. LR은 같은 조건의 비교 기준 |
 | 보정 | scikit-learn isotonic | 클래스 가중치 없이 학습하고 분리된 구간으로 확률을 맞추기 위해 |
 | 공간 | OSMnx, NetworkX | 신고 지점 기준 도로 거리로 후보 센터를 고르기 위해 |
-| 서비스 | FastAPI, Pydantic v2, Leaflet | 학습과 같은 피처 함수를 그대로 호출하는 가벼운 API |
+| 서비스 | FastAPI, Pydantic v2, MapLibre GL, Chart.js | 학습과 같은 피처 함수를 그대로 호출하는 가벼운 API |
 | 품질 | pytest(합성 샘플), ruff | 원본 반출이 금지돼 합성 데이터로 계산 규칙을 검증 |
 
 ## 데이터와 모델
@@ -93,25 +93,24 @@ flowchart LR
 
 원본 데이터는 이용약관상 재배포가 금지돼 저장소에 없습니다. 집계 결과만 [results/](results/)에 있습니다.
 
-## 내가 한 일
+## 팀 구성과 내가 한 일
 
-기획부터 구현까지 직접 진행했습니다.
+4인 팀 프로젝트이고 팀장을 맡았습니다. 아래 담당은 최종 발표 자료의 역할 분담 기준입니다.
 
-| 영역 | 한 일 | 코드 |
-| --- | --- | --- |
-| 배치 정제 | 7년치 CSV 정제 규칙, HDFS 적재, 연도별 제외 건수 검증 | [src/pipeline/ems.py](src/pipeline/ems.py), [src/pipeline/audit.py](src/pipeline/audit.py) |
-| 윈도 피처 | Spark 범위 윈도로 3층 활동량·복귀 전 출동 수 계산, 로컬과 전 행 대조 | [src/pipeline/activity_spark.py](src/pipeline/activity_spark.py), [src/stream/activity.py](src/stream/activity.py) |
-| 스트리밍 | 재생 스트림과 배치 결과 대조, 지연 측정 | [src/stream/replay_stream.py](src/stream/replay_stream.py) |
-| 교통·기상 | 링크 속도 병합, 정체 지수, 강수 결합(과거·실시간 공용 함수) | [src/traffic/congestion.py](src/traffic/congestion.py), [src/weather/asos.py](src/weather/asos.py) |
-| 학습·평가 | 분할, 학습, 보정, 단계 비교, 동결과 시험 보호 장치 | [src/models/run_stages.py](src/models/run_stages.py), [src/models/calibrate.py](src/models/calibrate.py), [src/models/final_guard.py](src/models/final_guard.py) |
-| API·웹 | 센터 비교 API, 도로망 경로, 화면 | [src/api/main.py](src/api/main.py), [src/api/features_service.py](src/api/features_service.py), [src/spatial/route.py](src/spatial/route.py) |
-| 벤치마크 | pandas 대 Spark 같은 입력·같은 머신 비교 | [src/benchmark/pandas_vs_spark.py](src/benchmark/pandas_vs_spark.py) |
+| 영역 | 발표 자료 기준 담당 | 내용 | 코드 |
+| --- | --- | --- | --- |
+| 데이터·EDA | **본인(팀장)** | 데이터 확보, 7년치 CSV 정제 규칙, HDFS 적재, 연도별 제외 건수 검증, EDA, 일정 조율 | [src/pipeline/ems.py](src/pipeline/ems.py), [src/pipeline/audit.py](src/pipeline/audit.py), [notebooks/](notebooks/) |
+| 모델·평가 | 팀원 | 분할, 학습, 확률 보정, 단계 비교, 동결과 시험 보호 장치 | [src/models/run_stages.py](src/models/run_stages.py), [src/models/calibrate.py](src/models/calibrate.py), [src/models/final_guard.py](src/models/final_guard.py) |
+| 교통·기상 | 팀원 | 링크 속도 병합, 정체 지수, 강수 결합, 실시간 수집 | [src/traffic/congestion.py](src/traffic/congestion.py), [src/weather/asos.py](src/weather/asos.py) |
+| 스트리밍·서비스 | 팀원 | Spark 윈도 활동량과 스트림 재생 대조, 센터 비교 API, 웹 화면 | [src/pipeline/activity_spark.py](src/pipeline/activity_spark.py), [src/stream/replay_stream.py](src/stream/replay_stream.py), [src/api/main.py](src/api/main.py) |
+
+이 저장소의 코드 통합과 커밋은 팀장인 본인이 맡았습니다(커밋 전체 본인 명의).
 
 ## 문제 해결 사례
 
 **1. 한 달치 데이터가 부풀어 있었다**
 - 문제: 2024년 비교에서 활동량 변수를 넣으면 오히려 점수가 나빠졌다.
-- 원인: 월별 건수를 세어 보니 2024-01만 72,450건(앞뒤 달 41,000~52,000건). 1월 행의 61.6%가 식별자만 다른 중복 묶음이었다.
+- 원인: 월별 건수를 세어 보니 2024-01만 72,450건(앞뒤 달 41,000~52,000건). 보정 구간 1월 행의 70.2%가 식별자만 다른 중복 묶음이었다(2~3월은 0.7%, [results/dup_monthly_calib.csv](results/dup_monthly_calib.csv)).
 - 시도: 월별 중복 리포트를 만들고([src/models/dup_report.py](src/models/dup_report.py)), 보정·비교 구간을 2~12월로 고정했다.
 - 결과: 2~12월 기준으로 단계 비교 방향이 2025 시험에서도 같게 나왔다.
 
@@ -125,7 +124,7 @@ flowchart LR
 - 문제: 같은 "직전 60분 출동 수"를 Spark 배치, 스트림, API 세 곳에서 계산한다.
 - 원인: 경계 포함 여부, 자기 자신 제외, 원본 누락 구간 처리가 구현마다 달라지기 쉽다.
 - 시도: 계산을 공용 함수 하나로 모으고, Spark 결과를 전 행 대조하는 점검을 단계에 넣었다.
-- 결과: 학습·검증·보정 전 행 × 피처 5개 불일치 0건([results/activity_batch_check.csv](results/activity_batch_check.csv)), 스트림 10,873건 불일치 0건([results/stream/](results/stream/)).
+- 결과: 학습·검증·보정 2,226,310행 × 피처 5개 불일치 0건([results/activity_batch_check.csv](results/activity_batch_check.csv)), 스트림 10,873건 불일치 0건([results/stream/](results/stream/)).
 
 ## 실행 방법
 
